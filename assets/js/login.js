@@ -1,7 +1,6 @@
 (() => {
   const form = document.getElementById('loginForm');
   const loginInput = document.getElementById('email');
-  const loginLabel = document.querySelector('label[for="email"]');
   const pwInput = document.getElementById('password');
   const submitBtn = document.getElementById('submitBtn');
   const btnText = submitBtn.querySelector('.btn-text');
@@ -13,31 +12,10 @@
 
   let activeRole = 'student';
 
-  const idCardLabel = 'รหัสบัตรประชาชน';
-  const idCardPlaceholder = 'กรอกรหัสบัตรประชาชน';
-
   function showToast(message, type = '') {
     toast.textContent = message;
     toast.className = 'toast show ' + type;
     setTimeout(() => toast.classList.remove('show'), 3000);
-  }
-
-  function formatIdCard(value) {
-    const digits = value.replace(/\D/g, '');
-    if (digits.length > 13) return digits;
-    let output = '';
-    if (digits.length > 0) output += digits.slice(0, 1);
-    if (digits.length > 1) output += '-' + digits.slice(1, 5);
-    if (digits.length > 5) output += '-' + digits.slice(5, 10);
-    if (digits.length > 10) output += '-' + digits.slice(10, 12);
-    if (digits.length > 12) output += '-' + digits.slice(12, 13);
-    return output;
-  }
-
-  function applyRoleCopy() {
-    if (loginLabel) loginLabel.textContent = idCardLabel;
-    loginInput.placeholder = idCardPlaceholder;
-    loginInput.value = '';
   }
 
   function getSafeReturnUrl() {
@@ -72,7 +50,7 @@
     tab.addEventListener('click', () => {
       activeRole = tab.dataset.role;
       roleTabs.forEach((item) => item.classList.toggle('active', item.dataset.role === activeRole));
-      applyRoleCopy();
+
     });
   });
 
@@ -86,8 +64,14 @@
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    if (pwInput.value.length < 6) {
-      showToast('กรุณากรอกข้อมูลให้ครบถ้วน (รหัสผ่านอย่างน้อย 6 ตัว)', 'error-toast');
+    if (!loginInput.value.trim() || !loginInput.checkValidity()) {
+      showToast('กรุณากรอกอีเมลให้ถูกต้อง', 'error-toast');
+      loginInput.focus();
+      return;
+    }
+
+    if (!pwInput.value) {
+      showToast('กรุณากรอกรหัสผ่าน', 'error-toast');
       return;
     }
 
@@ -133,9 +117,4 @@
     });
   }
 
-  loginInput.addEventListener('input', () => {
-    loginInput.value = formatIdCard(loginInput.value);
-  });
-
-  applyRoleCopy();
 })();

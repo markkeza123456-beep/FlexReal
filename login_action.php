@@ -15,15 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $requestedRole = strtolower(trim((string) ($_POST['role'] ?? '')));
-$rawId = trim((string) ($_POST['email'] ?? ''));
-$id = str_replace(['-', ' ', "\t", "\r", "\n"], '', $rawId);
+$email = strtolower(trim((string) ($_POST['email'] ?? '')));
 $password = (string) ($_POST['password'] ?? '');
 
 if (!in_array($requestedRole, ['student', 'parent', 'teacher', 'staff', 'director', 'staff_or_director'], true)
-    || !preg_match('/^[0-9]{13}$/', $id)
+    || !filter_var($email, FILTER_VALIDATE_EMAIL)
     || $password === '') {
-    error_log('[auth.login] rejected invalid request fields');
-    loginResponse('error', 422, ['message' => 'กรุณากรอกเลขบัตรประชาชน 13 หลักและรหัสผ่านให้ครบถ้วน']);
+    loginResponse('error', 422, ['message' => 'กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน']);
 }
 
 try {
@@ -32,19 +30,21 @@ try {
 
     $role = $requestedRole === 'staff_or_director' ? null : $requestedRole;
     $profile = match ($requestedRole) {
-        'student' => 'SELECT full_name AS name, student_level, NULL::varchar AS student_id FROM public.students WHERE user_id = u.user_id',
-        'parent' => 'SELECT p.full_name AS name, NULL::varchar AS student_level, (SELECT s.user_id FROM public.students s WHERE s.parent_user_id = u.user_id LIMIT 1) AS student_id FROM public.parents p WHERE p.user_id = u.user_id',
-        'teacher' => 'SELECT full_name AS name, NULL::varchar AS student_level, NULL::varchar AS student_id FROM public.teachers WHERE user_id = u.user_id',
-        'staff', 'director', 'staff_or_director' => "SELECT CONCAT(first_name, ' ', last_name) AS name, NULL::varchar AS student_level, NULL::varchar AS student_id FROM public.staff WHERE user_id = u.user_id",
+        'student' => 'SELECT full_name AS name, student_level, NULL::varchar AS student_id FROM public.students WHERE user_id = u.user_id AND LOWER(BTRIM(email)) = :email',
+        'parent' => 'SELECT p.full_name AS name, NULL::varchar AS student_level, (SELECT s.user_id FROM public.students s WHERE s.parent_user_id = u.user_id LIMIT 1) AS student_id FROM public.parents p WHERE p.user_id = u.user_id AND LOWER(BTRIM(p.email)) = :email',
+        'teacher' => 'SELECT full_name AS name, NULL::varchar AS student_level, NULL::varchar AS student_id FROM public.teachers WHERE user_id = u.user_id AND LOWER(BTRIM(email)) = :email',
+        'staff', 'director', 'staff_or_director' => "SELECT CONCAT(first_name, ' ', last_name) AS name, NULL::varchar AS student_level, NULL::varchar AS student_id FROM public.staff WHERE user_id = u.user_id AND LOWER(BTRIM(email)) = :email",
     };
     $roleCondition = $requestedRole === 'staff_or_director'
         ? "u.role IN ('staff', 'director')"
         : 'u.role = :role';
-    $stmt = $conn->prepare("SELECT u.user_id, u.password_hash, u.account_status, u.role AS actual_role, p.name, p.student_level, p.student_id FROM public.users u CROSS JOIN LATERAL ({$profile}) p WHERE u.user_id = :id AND {$roleCondition}");
-    $params = [':id' => $id];
+    $stmt = $conn->prepare("SELECT u.user_id, u.password_hash, u.account_status, u.role AS actual_role, p.name, p.student_level, p.student_id FROM public.users u CROSS JOIN LATERAL ({$profile}) p WHERE {$roleCondition} LIMIT 2");
+    $params = [':email' => $email];
     if ($requestedRole !== 'staff_or_director') $params[':role'] = $role;
     $stmt->execute($params);
-    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+    $matches = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    // Never choose an arbitrary account when legacy profiles share an email.
+    $user = count($matches) === 1 ? $matches[0] : false;
 
     if (!$user || !password_verify($password, (string) $user['password_hash'])) {
         error_log('[auth.login] authentication failed');

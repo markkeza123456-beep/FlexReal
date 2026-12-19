@@ -1,4 +1,8 @@
-<?php if (session_status() !== PHP_SESSION_ACTIVE) session_start(); ?>
+<?php
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+?>
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -43,14 +47,14 @@
 
       <form class="form" id="loginForm" novalidate>
         <div class="field" id="field-email">
-          <label class="label" for="email">รหัสบัตรประชาชน</label>
+          <label class="label" for="email">อีเมล</label>
           <div class="input-wrap">
             <span class="input-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6"/><circle cx="16" cy="14" r="2"/>
+                <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
               </svg>
             </span>
-            <input type="text" id="email" name="email" placeholder="กรอกรหัสบัตรประชาชน" maxlength="17" autocomplete="off" />
+            <input type="email" id="email" name="email" placeholder="กรอกอีเมล" maxlength="254" autocomplete="username" required />
             <span class="focus-bar"></span>
           </div>
           <span class="error-msg" id="email-error"></span>
@@ -89,7 +93,7 @@
     </div>
   </main>
   <div class="toast" id="toast"></div>
-  <script src="assets/js/login.js?v=20261021-id-length"></script>
+  <script src="assets/js/login.js?v=20261219-email"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

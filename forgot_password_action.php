@@ -21,19 +21,24 @@ try {
     $sql = "
         SELECT p.user_id, p.full_name AS user_name
         FROM public.students p INNER JOIN public.users u ON u.user_id = p.user_id
-        WHERE LOWER(p.email) = :email AND u.account_status = 'active'
+        WHERE LOWER(BTRIM(p.email)) = :email AND u.account_status = 'active'
         UNION
         SELECT p.user_id, p.full_name AS user_name
         FROM public.teachers p INNER JOIN public.users u ON u.user_id = p.user_id
-        WHERE LOWER(p.email) = :email AND u.account_status = 'active'
+        WHERE LOWER(BTRIM(p.email)) = :email AND u.account_status = 'active'
         UNION
         SELECT p.user_id, p.full_name AS user_name
         FROM public.parents p INNER JOIN public.users u ON u.user_id = p.user_id
-        WHERE LOWER(p.email) = :email AND u.account_status = 'active'
+        WHERE LOWER(BTRIM(p.email)) = :email AND u.account_status = 'active'
+        UNION
+        SELECT p.user_id, CONCAT(p.first_name, ' ', p.last_name) AS user_name
+        FROM public.staff p INNER JOIN public.users u ON u.user_id = p.user_id
+        WHERE LOWER(BTRIM(p.email)) = :email AND u.account_status = 'active'
     ";
     $stmt = $conn->prepare($sql);
     $stmt->execute(['email' => $email]);
-    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+    $matches = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $user = count($matches) === 1 ? $matches[0] : false;
 
     if (!$user) passwordResetResponse('error', 'ไม่พบอีเมลนี้ในระบบ', 404);
 
