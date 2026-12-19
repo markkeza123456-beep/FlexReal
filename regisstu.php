@@ -148,7 +148,7 @@ try {
         <div class="field">
           <label class="label" for="email">อีเมล</label>
           <div class="input-wrap">
-            <input type="email" id="email" name="email" placeholder="example@email.com" autocomplete="email" required />
+            <input type="email" id="email" name="email" placeholder="example@email.com" maxlength="254" autocomplete="email" required />
             <span class="focus-bar"></span>
           </div>
         </div>
@@ -161,6 +161,7 @@ try {
           </div>
         </div>
 
+        <div id="registration-address">
         <div class="section-label">ที่อยู่</div>
 
         <div class="field" id="field-house">
@@ -224,6 +225,8 @@ try {
           </div>
         </div>
 
+        </div>
+
         <div class="section-label">ตั้งรหัสผ่าน</div>
         <div class="grid-2">
           <div class="field"><label class="label" for="password">รหัสผ่าน</label><div class="input-wrap"><input type="password" name="password" id="password" minlength="8" maxlength="15" pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,15}" required /><button type="button" class="toggle-pw" data-toggle-password="password" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button><span class="focus-bar"></span></div><small class="password-hint">ใช้ตัวอักษรภาษาอังกฤษและตัวเลข 8-15 ตัว</small></div>
@@ -246,7 +249,7 @@ try {
   </div>
   <div class="toast" id="toast"></div>
   <script src="assets/js/thai-address.js?v=20261022-cascading-search"></script>
-  <script src="assets/js/regisstu.js?v=20261022-student-pin-storage"></script>
+  <script src="assets/js/regisstu.js?v=20261219-remove-parent-address"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

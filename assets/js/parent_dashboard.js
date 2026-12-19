@@ -646,10 +646,12 @@ function renderChildStats(child) {
   _overviewSubjects = Array.isArray(child.subjects) ? child.subjects : [];
   const courseCount = document.getElementById('overviewCourseCount');
   const quizCount = document.getElementById('overviewQuizCount');
-  const scoreTotal = document.getElementById('overviewScoreTotal');
+  const pendingCard = document.getElementById('overviewPendingCard');
+  const pendingCount = document.getElementById('overviewPendingCount');
   if (courseCount) courseCount.textContent = stats.course_count ?? _overviewSubjects.length;
   if (quizCount) quizCount.textContent = `${stats.attempted_lessons ?? 0}/${stats.total_lessons ?? 0}`;
-  if (scoreTotal) scoreTotal.textContent = `${formatDashboardNumber(stats.score_earned ?? sumSubjectValue(_overviewSubjects, 'score_earned'))}/${formatDashboardNumber(stats.score_possible ?? sumSubjectValue(_overviewSubjects, 'score_possible'))}`;
+  if (pendingCount) pendingCount.textContent = stats.pending_essays ?? 0;
+  if (pendingCard) pendingCard.style.display = Number(stats.pending_essays) > 0 ? '' : 'none';
   renderOverviewCourseTable();
   renderGradeTable(child.subjects || [], stats);
   renderCourseChart(child.subjects || []);
@@ -671,16 +673,13 @@ function renderOverviewCourseTable() {
   const query = (document.getElementById('overviewCourseSearch')?.value || '').trim().toLocaleLowerCase('th');
   const subjects = _overviewSubjects.filter(subject => String(subject.subject_name || '').toLocaleLowerCase('th').includes(query));
   if (!subjects.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="overview-course-empty">${_overviewSubjects.length ? 'ไม่พบรายวิชาที่ค้นหา' : 'ยังไม่มีรายวิชาที่ลงทะเบียน'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="4" class="overview-course-empty">${_overviewSubjects.length ? 'ไม่พบรายวิชาที่ค้นหา' : 'ยังไม่มีรายวิชาที่ลงทะเบียน'}</td></tr>`;
     return;
   }
   tbody.innerHTML = subjects.map(subject => {
     const originalIndex = _overviewSubjects.indexOf(subject);
     const attempted = Number(subject.attempted_lessons) || 0;
     const total = Number(subject.lesson_count) || 0;
-    const score = attempted
-      ? `${formatDashboardNumber(subject.score_earned)}/${formatDashboardNumber(subject.score_possible)} คะแนน`
-      : 'ยังไม่มีคะแนน';
     const isRequired = ['required', 'compulsory'].includes(String(subject.subject_type || '').trim().toLowerCase());
     const subjectType = isRequired ? 'วิชาบังคับ' : 'วิชาเลือก';
     const subjectTypeClass = isRequired ? 'required' : 'elective';
@@ -688,8 +687,7 @@ function renderOverviewCourseTable() {
       <td>${String(originalIndex + 1).padStart(2, '0')}</td>
       <td><span class="overview-course-name">${escapeHtml(subject.subject_name)}</span><span class="overview-course-tag ${subjectTypeClass}">${subjectType}</span></td>
       <td>ทำแล้ว ${attempted}/${total} บท</td>
-      <td>${score}</td>
-      <td><button type="button" class="view-quiz-details-btn" data-course-id="${escapeHtml(subject.course_id)}" data-course-name="${escapeHtml(subject.subject_name)}"><i class="ti ti-search" aria-hidden="true"></i> ดูรายละเอียด</button></td>
+      <td><button type="button" class="view-quiz-details-btn" data-go-grades><i class="ti ti-chart-bar" aria-hidden="true"></i> ดูผลการเรียน</button></td>
     </tr>`;
   }).join('');
 }
@@ -718,7 +716,7 @@ function renderGradeTable(subjects, stats) {
   if (!tbody) return;
 
   if (!subjects.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">ยังไม่มีข้อมูลคะแนน</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">ยังไม่มีข้อมูลคะแนน</td></tr>';
     document.getElementById('topScore').textContent = '—';
     document.getElementById('topSubject').textContent = 'ยังไม่มีคะแนน';
     document.getElementById('gradeLessonsDone').textContent = '0';
@@ -732,22 +730,20 @@ function renderGradeTable(subjects, stats) {
     const courseStatus = subjectResultStatus(s);
     const scoreLabel = attempted
       ? `${Number(s.score_earned) || 0}/${Number(s.score_possible) || 0} คะแนน`
-      : '—';
-    const statusScore = attempted
-      ? `คะแนน ${Number(s.score_earned) || 0}/${Number(s.score_possible) || 0}`
       : 'ยังไม่มีคะแนน';
+
     return `<tr>
       <td>${escapeHtml(s.subject_name)}</td>
-      <td>${scoreLabel}</td>
+      <td>${scoreLabel}${attempted ? `<div class="grade-status-score">รวมจาก ${attempted} บทที่ทำแล้ว</div>` : ''}</td>
       <td>${attempted}/${lessonCount} บท</td>
-      <td><span class="grade-pill ${courseStatus.className}">${courseStatus.label}</span><div class="grade-status-score">${statusScore}</div></td>
+      <td><span class="grade-pill ${courseStatus.className}">${courseStatus.label}</span></td>
+      <td><button type="button" class="view-quiz-details-btn" data-course-id="${escapeHtml(s.course_id)}" data-course-name="${escapeHtml(s.subject_name)}">ดูคะแนนรายบท</button></td>
     </tr>`;
   }).join('');
 
 
   const topScoreEl = document.getElementById('topScore');
   if (topScoreEl) topScoreEl.textContent = stats.top_score ?? '—';
-
   const topSubEl = document.getElementById('topSubject');
   if (topSubEl) topSubEl.textContent = stats.top_subject ? 'วิชา' + stats.top_subject : 'ยังไม่มีคะแนน';
   const doneEl = document.getElementById('gradeLessonsDone');
@@ -838,18 +834,29 @@ async function openQuizDetails(button) {
     const response = await fetch(`parent_quiz_details_api.php?${params}`, { credentials: 'same-origin', cache: 'no-store' });
     const result = await response.json();
     if (!response.ok || result.status !== 'success') throw new Error(result.message || 'ไม่สามารถโหลดรายละเอียดคำตอบได้');
-    content.innerHTML = renderQuizDetails(result.lessons || []);
+    content.innerHTML = renderQuizDetails(result.lessons || [], result.summary || {});
   } catch (error) {
     content.innerHTML = `<div class="quiz-detail-error">${escapeHtml(error.message || 'โหลดรายละเอียดคำตอบไม่สำเร็จ')}</div>`;
   }
 }
 
-function renderQuizDetails(lessons) {
-  const attemptedLessons = lessons.filter(lesson => lesson.has_attempt);
-  if (!attemptedLessons.length) return '<div class="quiz-detail-empty">นักเรียนยังไม่ได้ทำแบบทดสอบในรายวิชานี้</div>';
-  return attemptedLessons.map(lesson => {
+function renderQuizDetails(lessons, summary) {
+  if (!lessons.length) return '<div class="quiz-detail-empty">ยังไม่มีบทเรียนในรายวิชานี้</div>';
+  const number = value => formatDashboardNumber(Number(value) || 0);
+  const first = Math.max(0, lessons.findIndex(lesson => lesson.has_attempt));
+  const overview = `<div class="quiz-course-summary">
+    <div><small>คะแนนบทที่ทำแล้ว</small><strong>${number(summary.earned)}/${number(summary.attempted_full)}</strong></div>
+    <div><small>ทำแล้ว</small><strong>${number(summary.attempted_lessons)}/${number(summary.total_lessons)} บท</strong></div>
+    <div><small>เต็มทั้งวิชา</small><strong>${number(summary.course_full)} คะแนน</strong></div>
+    ${summary.pending_review ? '<p>มีข้อเขียนรอตรวจ คะแนนอาจเปลี่ยนแปลง</p>' : ''}
+  </div>`;
+  const selector = `<div class="quiz-lesson-picker" aria-label="เลือกบทเรียน">${lessons.map((lesson, i) =>
+    `<button type="button" data-lesson-tab="${i}" aria-pressed="${i === first}">บท ${Number(lesson.position)} · ${lesson.has_attempt ? number(lesson.score_earned) + '/' + number(lesson.score_full) : 'ยังไม่ทำ'}</button>`
+  ).join('')}</div>`;
+  return overview + selector + lessons.map((lesson, lessonIndex) => {
+    if (!lesson.has_attempt) return `<section class="quiz-detail-lesson" data-lesson-panel="${lessonIndex}" ${lessonIndex === first ? '' : 'hidden'}><h3>${escapeHtml(lesson.title)}</h3><div class="quiz-detail-empty">ยังไม่ได้ทำแบบทดสอบบทนี้</div></section>`;
     const questions = Array.isArray(lesson.questions) ? lesson.questions : [];
-    const questionHtml = questions.length ? questions.map((question, index) => {
+    const renderQuestion = ({ question, index }) => {
       const essay = question.question_type === 'essay';
       const statusClass = essay ? (question.review_status === 'graded' || question.review_status === 'reviewed' ? 'reviewed' : 'waiting') : (question.is_correct ? 'correct' : 'wrong');
       const statusLabel = essay
@@ -867,8 +874,29 @@ function renderQuizDetails(lessons) {
         ? `<div class="quiz-detail-answer-text"><strong>คำตอบที่พิมพ์</strong><p>${escapeHtml(question.answer_text || 'ไม่มีคำตอบ')}</p>${question.score !== null ? `<small>คะแนน ${escapeHtml(question.score)}/${escapeHtml(question.max_score)}</small>` : ''}</div>`
         : `<div class="quiz-detail-answer-line">คำตอบที่เลือก: <strong>${question.selected_choice ? `${escapeHtml(question.selected_choice)} · ${escapeHtml(question.selected_option || '')}` : 'ไม่ได้ตอบ'}</strong></div>`;
       return `<article class="quiz-detail-question"><div class="quiz-detail-question-head"><h4>ข้อ ${index + 1}</h4><span class="quiz-detail-result ${statusClass}">${statusLabel}</span></div><p class="quiz-detail-question-text">${escapeHtml(question.question_text)}</p>${optionsHtml}${answerText}</article>`;
-    }).join('') : '<div class="quiz-detail-empty">ไม่พบข้อมูลคำตอบของแบบทดสอบครั้งล่าสุด</div>';
-    return `<section class="quiz-detail-lesson"><div class="quiz-detail-lesson-head"><div><span>บทที่ ${Number(lesson.position)}</span><h3>${escapeHtml(lesson.title)}</h3></div><small>${lesson.submitted_at ? `ส่งเมื่อ ${escapeHtml(formatActivityDate(lesson.submitted_at))}` : ''}</small></div>${questionHtml}</section>`;
+    };
+    const indexedQuestions = questions.map((question, index) => ({ question, index }));
+    const groups = [
+      { title: 'ข้อกา', items: indexedQuestions.filter(({ question }) => question.question_type !== 'essay') },
+      { title: 'ข้อเขียน', items: indexedQuestions.filter(({ question }) => question.question_type === 'essay') }
+    ];
+    const formatGroupScore = (items) => {
+      const full = items.reduce((sum, { question }) => sum + (Number(question.max_score) || 0), 0);
+      const earned = items.reduce((sum, { question }) => {
+        if (question.score !== null && question.score !== undefined) return sum + (Number(question.score) || 0);
+        return sum + (question.question_type !== 'essay' && question.is_correct ? (Number(question.max_score) || 0) : 0);
+      }, 0);
+      const pending = items.some(({ question }) => question.question_type === 'essay' && (question.score === null || question.score === undefined));
+      const format = value => String(Number(value.toFixed(2)));
+      return `${format(earned)}/${format(full)} คะแนน${pending ? ' · รอตรวจบางข้อ' : ''}`;
+    };
+    const availableGroups = groups.filter(group => group.items.length);
+    const questionHtml = questions.length ? `<div class="quiz-detail-tabs" aria-label="ประเภทข้อสอบ">${availableGroups.map((group, i) =>
+      `<button type="button" class="quiz-detail-tab" data-quiz-tab="${i}" aria-pressed="${i === 0}">${group.title} · ${group.items.length} ข้อ · ${formatGroupScore(group.items)}</button>`
+    ).join('')}</div>${availableGroups.map((group, i) =>
+      `<div class="quiz-detail-panel" data-quiz-panel="${i}" ${i ? 'hidden' : ''}>${group.items.map(renderQuestion).join('')}</div>`
+    ).join('')}` : '<div class="quiz-detail-empty">ไม่พบข้อมูลคำตอบของแบบทดสอบครั้งล่าสุด</div>';
+    return `<section class="quiz-detail-lesson" data-lesson-panel="${lessonIndex}" ${lessonIndex === first ? '' : 'hidden'}><div class="quiz-detail-lesson-head"><div><span>บทที่ ${Number(lesson.position)}</span><h3>${escapeHtml(lesson.title)}</h3></div><small>${lesson.submitted_at ? `ส่งเมื่อ ${escapeHtml(formatActivityDate(lesson.submitted_at))}` : ''}</small></div>${questionHtml}</section>`;
   }).join('');
 }
 
@@ -931,10 +959,33 @@ document.addEventListener('DOMContentLoaded', () => {
       button.disabled = false;
     }
   });
-  document.getElementById('overviewCourseSearch')?.addEventListener('input', renderOverviewCourseTable);
-  document.getElementById('overviewCourseBody')?.addEventListener('click', event => {
+  document.getElementById('gradeBody')?.addEventListener('click', event => {
     const button = event.target.closest('.view-quiz-details-btn');
     if (button) openQuizDetails(button);
+  });
+  document.getElementById('overviewCourseSearch')?.addEventListener('input', renderOverviewCourseTable);
+  document.getElementById('overviewCourseBody')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-go-grades]');
+    if (button) {
+      const menu = [...document.querySelectorAll('.menu-item')].find(item => (item.getAttribute('onclick') || '').includes("showPage('grades'"));
+      showPage('grades', menu);
+    }
+  });
+  document.getElementById('quizDetailContent')?.addEventListener('click', event => {
+    const lessonButton = event.target.closest('[data-lesson-tab]');
+    if (lessonButton) {
+      const content = document.getElementById('quizDetailContent');
+      content.querySelectorAll('[data-lesson-tab]').forEach(tab => tab.setAttribute('aria-pressed', String(tab === lessonButton)));
+      content.querySelectorAll('[data-lesson-panel]').forEach(panel => { panel.hidden = panel.dataset.lessonPanel !== lessonButton.dataset.lessonTab; });
+      return;
+    }
+    const button = event.target.closest('[data-quiz-tab]');
+    if (!button) return;
+    const lesson = button.closest('.quiz-detail-lesson');
+    lesson.querySelectorAll('[data-quiz-tab]').forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
+    lesson.querySelectorAll('[data-quiz-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.quizPanel !== button.dataset.quizTab;
+    });
   });
   document.getElementById('quizDetailOverlay')?.addEventListener('click', event => {
     if (event.target.id === 'quizDetailOverlay' || event.target.closest('[data-close-quiz-details]')) closeQuizDetails();

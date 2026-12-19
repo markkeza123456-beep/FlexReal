@@ -16,7 +16,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css?v=2.47.0-local" />
-  <link rel="stylesheet" href="assets/css/parent_dashboard.css?v=20261021-profile-two-column-fields" />
+  <link rel="stylesheet" href="assets/css/parent_dashboard.css?v=20261219-overview-navigation" />
   <style>
 
     .settings-wrapper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; align-items: start; max-width: 620px; width: 100%; margin-inline: auto; }
@@ -173,10 +173,10 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
           <div class="stat-value" id="overviewQuizCount">0/0</div>
           <div class="stat-sub">รวมบทเรียนของวิชาที่ลงทะเบียน</div>
         </div>
-        <div class="stat-card green">
-          <div class="stat-label">คะแนนสะสม</div>
-          <div class="stat-value" id="overviewScoreTotal">0/0</div>
-          <div class="stat-sub">รวมคะแนนจากแบบทดสอบ</div>
+        <div class="stat-card green" id="overviewPendingCard" style="display:none">
+          <div class="stat-label">ข้อเขียนรอตรวจ</div>
+          <div class="stat-value" id="overviewPendingCount">0</div>
+          <div class="stat-sub">จำนวนข้อที่รอผลตรวจ</div>
         </div>
       </section>
 
@@ -187,21 +187,12 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
         </div>
         <div class="overview-course-table-wrap">
           <table class="overview-course-table">
-            <thead><tr><th>ลำดับ</th><th>วิชาเรียน</th><th>แบบทดสอบในรายวิชา</th><th>คะแนนสะสม</th><th>รายละเอียด</th></tr></thead>
-            <tbody id="overviewCourseBody"><tr><td colspan="5" class="overview-course-empty">กำลังโหลดข้อมูลรายวิชา...</td></tr></tbody>
+            <thead><tr><th>ลำดับ</th><th>วิชาเรียน</th><th>แบบทดสอบในรายวิชา</th><th>ผลการเรียน</th></tr></thead>
+            <tbody id="overviewCourseBody"><tr><td colspan="4" class="overview-course-empty">กำลังโหลดข้อมูลรายวิชา...</td></tr></tbody>
           </table>
         </div>
       </section>
 
-      <section class="card overview-chart-card" aria-labelledby="courseChartTitle">
-        <div class="overview-chart-heading">
-          <div>
-            <div class="card-title" id="courseChartTitle"><i class="ti ti-chart-bar"></i> ภาพรวมความคืบหน้ารายวิชา</div>
-            <p class="overview-chart-note">จำนวนบทเรียนที่ทำแบบทดสอบแล้วเทียบกับบทเรียนทั้งหมด</p>
-          </div>
-        </div>
-        <div id="courseChart" class="course-chart" aria-live="polite"></div>
-      </section>
 
     </div>
 
@@ -232,19 +223,18 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
           <thead>
             <tr>
               <th>รายวิชา</th>
-              <th>คะแนนที่ทำได้</th>
+              <th>คะแนนรวมบทที่ทำแล้ว</th>
               <th>ทำแล้ว</th>
               <th>สถานะ</th>
+              <th>รายบท</th>
             </tr>
           </thead>
           <tbody id="gradeBody"></tbody>
         </table>
       </div>
 
-      <div class="card" style="margin-top:1.2rem;">
-        <div class="card-title"><i class="ti ti-chart-bar"></i> สถานะรายบทและข้อสอบเขียน</div>
-        <div id="progressList" class="progress-list"></div>
-      </div>
+
+
 
     </div>
 
@@ -453,7 +443,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
   </div>
 </div>
 
-  <script src="assets/js/parent_dashboard.js?v=20261022-parent-add-pin-boxes"></script>
+  <script src="assets/js/parent_dashboard.js?v=20261219-overview-navigation"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

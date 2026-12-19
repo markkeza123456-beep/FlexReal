@@ -45,6 +45,10 @@
     slider.style.width = activeTab.offsetWidth + 'px';
   }
 
+  const registrationAddress = document.getElementById('registration-address');
+  const addressAnchor = document.createComment('registration address');
+  registrationAddress?.before(addressAnchor);
+
   function switchRole(role) {
     tabs.forEach((tab) => {
       tab.classList.toggle('active', tab.dataset.role === role);
@@ -55,6 +59,13 @@
 
     if (roleActions[role]) {
       form.action = roleActions[role];
+    }
+
+    const addressSection = document.getElementById('registration-address');
+    if (role === 'parent' && addressSection) {
+      addressSection.remove();
+    } else if (role !== 'parent' && !addressSection && registrationAddress) {
+      addressAnchor.after(registrationAddress);
     }
 
     document.querySelectorAll('.role-field').forEach((element) => {
@@ -213,19 +224,37 @@
 
 
 
+  function isValidThaiCitizenId(value) {
+    const id = value.replace(/[\s-]/g, '');
+    if (!/^[1-9][0-9]{12}$/.test(id)) return false;
+    const sum = [...id.slice(0, 12)].reduce((total, digit, i) => total + Number(digit) * (13 - i), 0);
+    return (11 - (sum % 11)) % 10 === Number(id[12]);
+  }
+
   function setError(fieldId, errorId, message) {
-    const field = document.getElementById(fieldId);
-    const error = document.getElementById(errorId);
-    if (!field || !error) return !message;
-
-    if (message) {
-      field.classList.add('has-error');
-      error.textContent = message;
-    } else {
-      field.classList.remove('has-error');
-      error.textContent = '';
+    const inputIds = {
+      'field-email': 'email', 'field-phone': 'phone',
+      'field-password': 'password', 'field-confirm': 'confirm',
+      'field-pin': 'student_pin', 'field-pin-confirm': 'student_pin'
+    };
+    const input = document.getElementById(inputIds[fieldId] || '');
+    const field = document.getElementById(fieldId) || input?.closest('.field');
+    if (!field) return !message;
+    let error = document.getElementById(errorId) || field.querySelector('.error-msg');
+    if (!error) {
+      error = document.createElement('span');
+      error.className = 'error-msg';
+      error.id = errorId;
+      field.appendChild(error);
     }
-
+    field.classList.toggle('has-error', Boolean(message));
+    error.textContent = message;
+    const control = input || field.querySelector('input, select, textarea');
+    if (control) {
+      control.setAttribute('aria-invalid', message ? 'true' : 'false');
+      if (message) control.setAttribute('aria-describedby', error.id);
+      else control.removeAttribute('aria-describedby');
+    }
     return !message;
   }
 
@@ -291,6 +320,8 @@
     if (btnLoader) btnLoader.style.display = loading ? 'flex' : 'none';
   }
 
+  // Show errors consistently beside fields, including on forms with native required inputs.
+  form.noValidate = true;
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
@@ -310,8 +341,19 @@
       valid = setError('field-level', 'level-error', 'กรุณาเลือกระดับชั้น') && valid;
     }
 
+    if (!isValidThaiCitizenId(valueOf('idcard'))) {
+      valid = setError('field-idcard', 'idcard-error', 'เลขบัตรประชาชนต้องมี 13 หลักและผ่านการตรวจสอบ') && valid;
+    } else {
+      setError('field-idcard', 'idcard-error', '');
+    }
+
+    const linkedId = valueOf('link_student_id');
+    if (currentRole === 'parent' && !isValidThaiCitizenId(linkedId)) {
+      valid = setError('field-link-student-id', 'link-student-id-error', 'เลขบัตรประชาชนนักเรียนไม่ผ่านการตรวจสอบ') && valid;
+    }
+
     const email = valueOf('email');
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email || email.length > 254 || !document.getElementById('email').checkValidity() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       valid = setError('field-email', 'email-error', 'กรุณากรอกอีเมลที่ถูกต้องเพื่อรับ OTP') && valid;
     }
 
@@ -321,28 +363,31 @@
     }
 
 
-    if (!valueOf('house')) {
-      valid = setError('field-house', 'house-error', 'กรุณากรอกบ้านเลขที่') && valid;
-    }
-    if (!valueOf('tambon')) {
-      valid = setError('field-tambon', 'tambon-error', 'กรุณากรอกตำบล/แขวง') && valid;
-    }
-    if (!valueOf('amphoe')) {
-      valid = setError('field-amphoe', 'amphoe-error', 'กรุณากรอกอำเภอ/เขต') && valid;
-    }
-    if (!valueOf('province')) {
-      valid = setError('field-province', 'province-error', 'กรุณาเลือกจังหวัด') && valid;
-    }
+    if (currentRole !== 'parent') {
+      if (!valueOf('house')) {
+        valid = setError('field-house', 'house-error', 'กรุณากรอกบ้านเลขที่') && valid;
+      }
+      if (!valueOf('tambon')) {
+        valid = setError('field-tambon', 'tambon-error', 'กรุณากรอกตำบล/แขวง') && valid;
+      }
+      if (!valueOf('amphoe')) {
+        valid = setError('field-amphoe', 'amphoe-error', 'กรุณากรอกอำเภอ/เขต') && valid;
+      }
+      if (!valueOf('province')) {
+        valid = setError('field-province', 'province-error', 'กรุณาเลือกจังหวัด') && valid;
+      }
 
-    if (valueOf('province') && valueOf('amphoe') && valueOf('tambon') && window.validateThaiAddress && !window.validateThaiAddress()) {
-      valid = setError('field-tambon', 'tambon-error', 'กรุณาเลือกตำบล อำเภอ และจังหวัดจากรายการที่สัมพันธ์กัน') && valid;
-    }
+      if (valueOf('province') && valueOf('amphoe') && valueOf('tambon') && window.validateThaiAddress && !window.validateThaiAddress()) {
+        valid = setError('field-tambon', 'tambon-error', 'กรุณาเลือกตำบล อำเภอ และจังหวัดจากรายการที่สัมพันธ์กัน') && valid;
+      }
 
-    const zip = valueOf('zipcode').replace(/\D/g, '');
-    if (zip.length !== 5) {
-      valid = setError('field-zipcode', 'zipcode-error', 'รหัสไปรษณีย์ต้องมี 5 หลัก') && valid;
-    }
+      const zip = valueOf('zipcode').replace(/\D/g, '');
+      if (zip.length !== 5) {
+        valid = setError('field-zipcode', 'zipcode-error', 'รหัสไปรษณีย์ต้องมี 5 หลัก') && valid;
+      }
 
+
+    }
 
     if (currentRole === 'student' || currentRole === 'teacher') {
       if (fileInput) {
@@ -365,6 +410,13 @@
     }
 
 
+
+    const singleStudentPin = document.getElementById('student_pin');
+    if (currentRole === 'student' && singleStudentPin && !/^[0-9]{6}$/.test(singleStudentPin.value)) {
+      valid = setError('field-pin', 'pin-error', 'กรุณากรอก PIN นักเรียน 6 หลัก') && valid;
+    } else if (singleStudentPin) {
+      setError('field-pin', 'pin-error', '');
+    }
 
     if (currentRole === 'student' && document.getElementById('pinWrap')) {
       const studentPin = collectPin('pinWrap');
@@ -407,6 +459,8 @@
     if (!valid) {
       const firstError = document.querySelector('.has-error');
       firstError?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      firstError?.querySelector('input:not([type=hidden]), select, textarea')?.focus({ preventScroll: true });
+      showToast('กรุณาตรวจสอบช่องที่แจ้งเตือนก่อนสมัคร', 'error-toast');
       return;
     }
 

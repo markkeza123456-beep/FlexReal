@@ -1,5 +1,22 @@
 <?php
 
+function isValidThaiCitizenId(string $id): bool
+{
+    if (!preg_match('/^[1-9][0-9]{12}$/D', $id)) return false;
+    $sum = 0;
+    for ($i = 0; $i < 12; $i++) {
+        $sum += (int) $id[$i] * (13 - $i);
+    }
+    return (11 - ($sum % 11)) % 10 === (int) $id[12];
+}
+
+function isValidRegistrationEmail(string $email): bool
+{
+    return strlen($email) <= 254
+        && filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+        && str_contains(substr(strrchr($email, '@') ?: '', 1), '.');
+}
+
 function validateRegistrationPayload(PDO $conn, array $post): array
 {
     $conn->exec('ALTER TABLE public.students ADD COLUMN IF NOT EXISTS pin_hash TEXT');
@@ -23,16 +40,21 @@ function validateRegistrationPayload(PDO $conn, array $post): array
 
     if (!in_array($role, ['student', 'teacher', 'parent'], true)) throw new RuntimeException('กรุณาเลือกบทบาทสมาชิกให้ถูกต้อง');
     if (!preg_match('/^[0-9]{13}$/', $userId)) throw new RuntimeException('เลขบัตรประชาชนต้องมีตัวเลข 13 หลัก');
+    if (!isValidThaiCitizenId($userId)) throw new RuntimeException('เลขบัตรประชาชนไม่ผ่านการตรวจสอบ กรุณาตรวจเลขบนบัตรอีกครั้ง');
     if ($fullName === '') throw new RuntimeException('กรุณากรอกชื่อและนามสกุล');
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('กรุณากรอกอีเมลที่ถูกต้องเพื่อรับ OTP');
+    if (!isValidRegistrationEmail($email)) throw new RuntimeException('กรุณากรอกอีเมลที่ถูกต้องเพื่อรับ OTP');
+    if ($role === 'parent') {
+        $address = $subdistrict = $district = $province = $postalCode = '';
+    }
     if (strlen($phone) !== 10) throw new RuntimeException('เบอร์โทรศัพท์ต้องมี 10 หลัก');
-    if ($address === '' || $subdistrict === '' || $district === '' || $province === '' || strlen($postalCode) !== 5) throw new RuntimeException('กรุณากรอกที่อยู่และรหัสไปรษณีย์ให้ครบถ้วน');
+    if ($role !== 'parent' && ($address === '' || $subdistrict === '' || $district === '' || $province === '' || strlen($postalCode) !== 5)) throw new RuntimeException('กรุณากรอกที่อยู่และรหัสไปรษณีย์ให้ครบถ้วน');
     if (!preg_match('/^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,15}$/', $password)) throw new RuntimeException('รหัสผ่านต้องมีตัวอักษรภาษาอังกฤษและตัวเลข 8-15 ตัว');
     if ($password !== (string) ($post['confirm'] ?? '')) throw new RuntimeException('รหัสผ่านไม่ตรงกัน');
     if ($role === 'student' && $level === '') throw new RuntimeException('กรุณาเลือกระดับชั้น');
     if ($role === 'student' && !preg_match('/^[0-9]{6}$/', $studentPin)) throw new RuntimeException('กรุณาตั้ง PIN นักเรียน 6 หลัก');
     if ($role === 'parent' && $studentId !== '' && !preg_match('/^[0-9]{13}$/', $studentId)) throw new RuntimeException('เลขประจำตัวนักเรียนต้องมี 13 หลัก');
     if ($role === 'parent' && $studentId !== '') {
+        if (!isValidThaiCitizenId($studentId)) throw new RuntimeException('เลขบัตรประชาชนนักเรียนไม่ผ่านการตรวจสอบ');
         if (!preg_match('/^[0-9]{6}$/', $linkedStudentPin)) throw new RuntimeException('กรุณากรอก PIN นักเรียน 6 หลัก');
         $studentCheck = $conn->prepare('SELECT pin_hash, parent_user_id FROM public.students WHERE user_id = :id');
         $studentCheck->execute([':id' => $studentId]);
@@ -79,6 +101,9 @@ function validateRegistrationPayload(PDO $conn, array $post): array
 
 function createRegisteredUser(PDO $conn, array $data): void
 {
+    if (!isValidThaiCitizenId((string) $data['user_id']) || !isValidRegistrationEmail((string) $data['email'])) {
+        throw new RuntimeException('ข้อมูลเลขบัตรประชาชนหรืออีเมลไม่ถูกต้อง');
+    }
     require_once __DIR__ . '/curriculum_subjects_lib.php';
     $conn->beginTransaction();
     try {
@@ -109,8 +134,10 @@ function createRegisteredUser(PDO $conn, array $data): void
             }
         }
 
-        $conn->prepare('INSERT INTO public.user_addresses (user_id, address_line, subdistrict, district, province, postal_code) VALUES (:id, :line, :subdistrict, :district, :province, :postal_code)')
-            ->execute([':id' => $data['user_id'], ':line' => $data['house'], ':subdistrict' => $data['tambon'], ':district' => $data['amphoe'], ':province' => $data['province'], ':postal_code' => $data['zipcode']]);
+        if ($data['role'] !== 'parent') {
+            $conn->prepare('INSERT INTO public.user_addresses (user_id, address_line, subdistrict, district, province, postal_code) VALUES (:id, :line, :subdistrict, :district, :province, :postal_code)')
+                ->execute([':id' => $data['user_id'], ':line' => $data['house'], ':subdistrict' => $data['tambon'], ':district' => $data['amphoe'], ':province' => $data['province'], ':postal_code' => $data['zipcode']]);
+        }
         $conn->commit();
     } catch (Throwable $error) {
         if ($conn->inTransaction()) $conn->rollBack();

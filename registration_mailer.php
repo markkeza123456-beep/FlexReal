@@ -36,6 +36,7 @@ function sendFlexibleMessage(string $recipient, string $subject, string $html, s
     }
 
     $payload = json_encode([
+        'secret' => flexibleMailConfig('MAILER_SHARED_SECRET'),
         'to' => $recipient,
         'subject' => $subject,
         'html' => $html,

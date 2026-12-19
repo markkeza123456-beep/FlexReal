@@ -46,7 +46,8 @@ try {
 
     $lessonStmt = $conn->prepare(
         "SELECT l.lesson_id, l.position, l.title,
-                latest.attempt_id, latest.submitted_at, latest.status AS attempt_status
+                latest.attempt_id, latest.submitted_at, latest.status AS attempt_status,
+                (SELECT COALESCE(SUM(q.max_score), 0) FROM public.questions q WHERE q.lesson_id = l.lesson_id AND q.is_active = TRUE) AS full_score
          FROM public.lessons l
          LEFT JOIN LATERAL (
              SELECT a.attempt_id, a.submitted_at, a.status
@@ -100,7 +101,19 @@ try {
                 ];
             }
         }
+        $earned = 0.0;
+        $pending = false;
+        foreach ($questions as $question) {
+            if ($question['question_type'] === 'essay' && !in_array($question['review_status'], ['reviewed', 'graded'], true)) {
+                $pending = true;
+                continue;
+            }
+            $earned += $question['score'] ?? 0;
+        }
         $lessons[] = [
+            'score_earned' => $earned,
+            'score_full' => (float) $lesson['full_score'],
+            'pending_review' => $pending || ($lesson['attempt_status'] ?? '') === 'pending_review',
             'position' => (int) $lesson['position'],
             'title' => (string) $lesson['title'],
             'has_attempt' => $hasAttempt,
@@ -109,7 +122,16 @@ try {
         ];
     }
 
-    parentQuizJson(['status' => 'success', 'course_name' => (string) $course['course_name'], 'lessons' => $lessons]);
+    $attempted = array_filter($lessons, static fn($lesson) => $lesson['has_attempt']);
+    $summary = [
+        'earned' => array_sum(array_column($attempted, 'score_earned')),
+        'attempted_full' => array_sum(array_column($attempted, 'score_full')),
+        'course_full' => array_sum(array_column($lessons, 'score_full')),
+        'attempted_lessons' => count($attempted),
+        'total_lessons' => count($lessons),
+        'pending_review' => in_array(true, array_column($attempted, 'pending_review'), true),
+    ];
+    parentQuizJson(['status' => 'success', 'course_name' => (string) $course['course_name'], 'summary' => $summary, 'lessons' => $lessons]);
 } catch (Throwable $error) {
     error_log('Parent quiz details failed: ' . $error->getMessage());
     parentQuizJson(['status' => 'error', 'message' => 'โหลดรายละเอียดคำตอบไม่สำเร็จ'], 500);
