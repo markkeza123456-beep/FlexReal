@@ -202,17 +202,14 @@ function renderReports(courses) {
     const earned = rows.reduce((sum, lesson) => sum + (Number(lesson.score_earned) || 0), 0);
     const possible = rows.reduce((sum, lesson) => sum + (Number(lesson.score_total) || 0), 0);
     const pendingEssays = rows.reduce((sum, lesson) => sum + (Number(lesson.essay_pending_count) || 0), 0);
-    const quizAttempts = rows.reduce((sum, lesson) => sum + (Number(lesson.attempt_count) || 0), 0);
     const progress = lessonTotal ? Math.round(attempted / lessonTotal * 100) : 0;
     const fmt = (value) => Number(value || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 
     summary.innerHTML = `
-        <div class="stat-card orange"><strong class="report-stat-heading">รายวิชาที่แสดง</strong><p class="value">${visibleCourses.length}</p><span class="sub-value">รายวิชาบนเว็บไซต์ที่เปิดสอน</span></div>
-        <div class="stat-card blue"><strong class="report-stat-heading">บทเรียนที่มีผล</strong><p class="value">${attempted}/${lessonTotal}</p><span class="sub-value">รวมผลสอบและผลเทียบโอน</span></div>
-        <div class="stat-card blue"><strong class="report-stat-heading">ครั้งที่ส่งข้อสอบ</strong><p class="value">${quizAttempts}</p><span class="sub-value">รวมทุกครั้งในรายวิชาที่เลือก</span></div>
-        <div class="stat-card green"><strong class="report-stat-heading">ความคืบหน้า</strong><p class="value">${progress}%</p><span class="sub-value">สัดส่วนบทที่ส่งแบบทดสอบ</span></div>
-        <div class="stat-card purple"><strong class="report-stat-heading">คะแนนรวม</strong><p class="value">${fmt(earned)}/${fmt(possible)}</p><span class="sub-value">รวมคะแนนข้อเขียนที่ตรวจแล้ว</span></div>
-        <div class="stat-card red"><strong class="report-stat-heading">ข้อเขียนรอตรวจ</strong><p class="value">${pendingEssays}</p><span class="sub-value">ข้อที่ยังรอครูตรวจ</span></div>`;
+        <div class="stat-card orange"><strong class="report-stat-heading">รายวิชาในรายงาน</strong><p class="value">${visibleCourses.length}</p><span class="sub-value">เปลี่ยนรายการได้จากตัวกรองด้านบน</span></div>
+        <div class="stat-card blue"><strong class="report-stat-heading">บทที่มีผลแล้ว</strong><p class="value">${attempted} / ${lessonTotal}</p><span class="sub-value">รวมสอบและเทียบโอน · ความคืบหน้า ${progress}%</span></div>
+        <div class="stat-card purple"><strong class="report-stat-heading">คะแนนสะสม</strong><p class="value">${fmt(earned)} / ${fmt(possible)}</p><span class="sub-value">คะแนนที่ตรวจแล้ว / คะแนนเต็ม</span></div>
+        <div class="stat-card red"><strong class="report-stat-heading">ข้อเขียนรอตรวจ</strong><p class="value">${pendingEssays}</p><span class="sub-value">จำนวนข้อที่ยังไม่รวมในคะแนนสะสม</span></div>`;
 
     if (!visibleCourses.length) {
         courseBody.innerHTML = '<tr><td colspan="6" class="report-empty">ยังไม่มีรายวิชาที่ลงทะเบียน</td></tr>';
@@ -228,9 +225,9 @@ function renderReports(courses) {
                 ? 'TR (ผ่านการเทียบโอน)'
                 : Number(course.score_total) > 0 ? `${fmt(course.score_earned)}/${fmt(course.score_total)}` : '—';
             const courseName = `<strong>${escapeHtml(course.name)}</strong>${hasDescription ? `<small>${escapeHtml(description)}</small>` : ''}`;
-            const lessonStatus = !course.is_enrolled ? 'ยังไม่ได้ลงทะเบียน' : course.is_transferred ? 'ไม่ต้องสอบ' : `${Number(course.attempted_lessons)} / ${Number(course.lesson_count)} บท`;
+            const lessonStatus = !course.is_enrolled ? 'ยังไม่ได้ลงทะเบียน' : course.is_transferred ? 'เทียบโอนทั้งรายวิชา' : `${Number(course.attempted_lessons)} / ${Number(course.lesson_count)} บท`;
             const progressStatus = course.is_enrolled ? `${fmt(course.progress)}%` : '—';
-            return `<tr><td>${courseName}</td><td>${subjectTypeBadge(course.subject_type)}</td><td>${lessonStatus}</td><td>${progressStatus}</td><td>${score}</td><td>${pending ? `<span class="report-status pending">${pending} ข้อ</span>` : '—'}</td><td>—</td></tr>`;
+            return `<tr><td>${courseName}</td><td>${subjectTypeBadge(course.subject_type)}</td><td>${lessonStatus}</td><td><span class="report-progress-value">${progressStatus}</span>${course.is_enrolled ? `<span class="report-progress-track"><span style="width:${Math.max(0, Math.min(100, Number(course.progress) || 0))}%"></span></span>` : ''}</td><td>${score}</td><td>${pending ? `<span class="report-status pending">${pending} ข้อ</span>` : 'ไม่มี'}</td></tr>`;
         }).join('');
     }
 

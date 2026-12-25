@@ -16,7 +16,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flexible Learning Hub - Student Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261022-mobile-layout-v2">
+    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-clear-report">
     <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-student-mobile-report-overflow-v1">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
@@ -161,7 +161,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
             <section id="reports-page" class="content-section" style="display: none;">
                 <header class="header">
-                    <div class="welcome"><h1>รายงานผลการเรียน</h1><p id="reportStudent"></p></div>
+                    <div class="welcome"><h1>รายงานผลการเรียน</h1><p id="reportStudent"></p><p class="report-filter-note">ตัวเลขและตารางด้านล่างเปลี่ยนตามรายวิชาที่เลือก</p></div>
                     <div class="report-actions">
                         <label class="sr-only" for="reportCourseFilter">เลือกวิชา</label>
                         <select id="reportCourseFilter" aria-label="กรองรายงานตามรายวิชา"><option value="all">ทุกรายวิชา</option></select>
@@ -169,12 +169,20 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                     </div>
                 </header>
                 <div class="report-summary" id="reportSummary"></div>
+                <aside class="report-guide" aria-label="คำอธิบายรายงานผลการเรียน">
+                    <div class="report-guide-heading"><span aria-hidden="true">i</span><div><h2>อ่านรายงานนี้อย่างไร</h2><p>เลือกดูได้ทั้งภาพรวมรายวิชาและผลสอบแยกเป็นรายบท</p></div></div>
+                    <div class="report-guide-grid">
+                        <p><strong>ความคืบหน้า</strong>คำนวณจากจำนวนบทที่มีผลสอบหรือเทียบโอน เทียบกับบททั้งหมด</p>
+                        <p><strong>คะแนนรวม</strong>รวมคะแนนที่ตรวจแล้ว ข้อเขียนที่ยังรอตรวจจะยังไม่ถูกรวม</p>
+                        <p><strong>ผลรายบท</strong>แยกคะแนนปรนัย ข้อเขียน สถานะผลสอบ และกดดูเฉลยได้</p>
+                    </div>
+                </aside>
                 <section class="content-card report-card">
-                    <div class="card-header"><h2>สรุปรายวิชา</h2></div>
-                    <div class="table-responsive"><table class="data-table report-table course-report-table"><thead><tr><th>รายวิชา</th><th>ประเภท</th><th>แบบทดสอบ</th><th>ความคืบหน้า</th><th>คะแนนรวม</th><th>ข้อเขียนรอตรวจ</th></tr></thead><tbody id="courseReportBody"></tbody></table></div>
+                    <div class="card-header"><div><h2>ภาพรวมแต่ละรายวิชา</h2><p class="report-section-help">ดูจำนวนบทที่มีผล คะแนนสะสม และข้อเขียนที่ยังรอตรวจ</p></div></div>
+                    <div class="table-responsive"><table class="data-table report-table course-report-table"><thead><tr><th>รายวิชา</th><th>ประเภท</th><th>บทที่มีผล / ทั้งหมด</th><th>ความคืบหน้า</th><th>คะแนนสะสม</th><th>ข้อเขียนรอตรวจ</th></tr></thead><tbody id="courseReportBody"></tbody></table></div>
                 </section>
                 <section class="content-card report-card">
-                    <div class="card-header"><h2>ผลคะแนนแยกตามบทเรียน</h2><span id="reportLessonCount" class="report-meta"></span></div>
+                    <div class="card-header"><div><h2>รายละเอียดผลสอบรายบท</h2><p class="report-section-help">คะแนนแสดงเป็นคะแนนที่ได้ / คะแนนเต็ม · กด “ดูเฉลย” เพื่อเปิดคำตอบและคำอธิบาย</p></div><span id="reportLessonCount" class="report-meta"></span></div>
                     <div class="table-responsive">
                         <table class="data-table report-table lesson-report-table">
                             <colgroup>
@@ -293,7 +301,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261028-curriculum-no-order"></script>
+    <script src="assets/js/student_dashboard.js?v=20261225-clear-report"></script>
     <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
