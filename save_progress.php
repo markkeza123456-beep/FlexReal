@@ -72,7 +72,6 @@ try {
         if ($currentPage === false || $totalPages === false || $currentPage > $totalPages) {
             progressJson(['ok' => false, 'message' => 'ข้อมูลหน้าเอกสารไม่ถูกต้อง'], 400);
         }
-        $conn->beginTransaction();
         $existing = $conn->prepare("SELECT document_page_index, updated_at FROM public.lesson_progress WHERE student_id = :student_id AND lesson_id = :lesson_id AND progress_type = 'document' FOR UPDATE");
         $existing->execute([':student_id' => $studentId, ':lesson_id' => $lessonId]);
         $row = $existing->fetch(PDO::FETCH_ASSOC);
