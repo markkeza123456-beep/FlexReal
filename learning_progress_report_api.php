@@ -73,18 +73,20 @@ try {
                    'lesson'::text AS activity_type,
                    COALESCE(c.name || ' · ' || l.title, l.title, 'บทเรียน') AS activity_title,
                    NULL::integer AS attempt_number, NULL::numeric AS score, NULL::numeric AS total_score,
-                   NULL::text AS result_status, BOOL_OR(lp.is_completed) AS is_completed, lp.lesson_id::text AS item_id
+                   NULL::text AS result_status, BOOL_OR(lp.is_completed) AS is_completed, lp.lesson_id::text AS item_id,
+                   l.course_id::text AS course_id, l.position::integer AS lesson_position
             FROM public.lesson_progress lp
             JOIN public.lessons l ON l.lesson_id = lp.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id
             WHERE lp.progress_type IN ('document', 'video')
               AND COALESCE(lp.last_activity_at, lp.last_opened_at, lp.updated_at) >= CAST(:detail_range_start AS timestamptz)
               AND lp.student_id::text IN ({$inSql})
-            GROUP BY lp.student_id, lp.lesson_id, c.name, l.title
+            GROUP BY lp.student_id, lp.lesson_id, c.name, l.title, l.course_id, l.position
             UNION ALL
             SELECT qs.student_id::text, qs.started_at, 'quiz_start'::text,
                    COALESCE(c.name || ' · ' || l.title, l.title, 'แบบทดสอบ'),
-                   qs.attempt_number, NULL::numeric, NULL::numeric, NULL::text, FALSE, qs.session_id::text
+                   qs.attempt_number, NULL::numeric, NULL::numeric, NULL::text, FALSE, qs.session_id::text,
+                   l.course_id::text, l.position::integer
             FROM public.quiz_attempt_sessions qs
             JOIN public.lessons l ON l.lesson_id = qs.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id
@@ -93,7 +95,8 @@ try {
             UNION ALL
             SELECT qa.student_id::text, qa.submitted_at, 'quiz_submit'::text,
                    COALESCE(c.name || ' · ' || l.title, l.title, 'แบบทดสอบ'),
-                   qa.attempt_number, qa.score, qa.total_score, qa.status, FALSE, qa.attempt_id::text
+                   qa.attempt_number, qa.score, qa.total_score, qa.status, FALSE, qa.attempt_id::text,
+                   l.course_id::text, l.position::integer
             FROM public.quiz_attempts qa
             JOIN public.lessons l ON l.lesson_id = qa.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id

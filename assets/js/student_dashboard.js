@@ -82,7 +82,8 @@ function renderLessonBreakdown(course) {
         const statusLabelText = lesson.quiz_status === 'pending_review' && lesson.objective_passed ? 'ปรนัยผ่าน · รอข้อเขียน'
             : statusClassName === 'pending' ? 'รอตรวจ'
             : statusClassName === 'passed' ? 'ผ่าน' : 'ยังไม่ผ่าน';
-        return `<div class="lesson-breakdown-row"><div class="lesson-number">${Number(lesson.position)}</div><div class="lesson-detail"><div class="lesson-detail-heading"><strong>${escapeHtml(lesson.title)}</strong><span class="lesson-score-status ${statusClassName}">${statusLabelText}</span></div><span class="lesson-short-status">${description}</span><div class="progress-bar-bg" role="progressbar" aria-label="ความคืบหน้า ${escapeHtml(lesson.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><div class="progress-bar-fill" style="width:${progress}%"></div></div></div></div>`;
+        const lessonUrl = `index.php?subject_id=${encodeURIComponent(course.subject_id)}#lesson-${Number(lesson.position)}`;
+        return `<div class="lesson-breakdown-row"><div class="lesson-number">${Number(lesson.position)}</div><div class="lesson-detail"><div class="lesson-detail-heading"><strong>${escapeHtml(lesson.title)}</strong><span class="lesson-score-status ${statusClassName}">${statusLabelText}</span></div><span class="lesson-short-status">${description}</span><div class="progress-bar-bg" role="progressbar" aria-label="ความคืบหน้า ${escapeHtml(lesson.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><div class="progress-bar-fill" style="width:${progress}%"></div></div></div><a class="lesson-open-link" href="${lessonUrl}">เปิดบทนี้ <span aria-hidden="true">→</span></a></div>`;
     }).join('');
     return `<details class="lesson-breakdown"><summary>ดูรายการบทเรียนย่อย (${lessons.length})</summary><div class="lesson-breakdown-list">${rows}</div></details>`;
 }
@@ -124,7 +125,7 @@ function renderLessons(courses) {
 
     container.innerHTML = courses.map((course) => `
         <div class="lesson-card">
-            <div class="lesson-card-head"><h3>${escapeHtml(course.name)}</h3>${subjectTypeBadge(course.subject_type)}</div>
+            <div class="lesson-card-head"><h3>${escapeHtml(course.name)}</h3><div class="lesson-card-actions">${subjectTypeBadge(course.subject_type)}<a class="lesson-course-link" href="index.php?subject_id=${encodeURIComponent(course.subject_id)}">เปิดวิชา <span aria-hidden="true">→</span></a></div></div>
             <p class="course-description">${escapeHtml(course.description || 'ไม่มีคำอธิบายรายวิชา')}</p>
             <div class="course-progress-label"><span>ความคืบหน้าแบบทดสอบ</span><strong>${course.progress}%</strong></div>
             <div class="progress-bar-bg">
@@ -133,7 +134,6 @@ function renderLessons(courses) {
             <p style="font-size: 0.8rem; color: #888;">แบบทดสอบในวิชานี้: ${course.attempted_lessons}/${course.lesson_count} บท</p>
             <p style="font-size: 0.8rem; color: #888;">คะแนนสะสม: ${course.score_total > 0 ? `${course.score_earned}/${course.score_total} คะแนน` : 'ยังไม่มีคะแนน'}</p>
             ${renderLessonBreakdown(course)}
-            <a class="btn-submit" style="display:inline-block;text-decoration:none;margin-top:10px;" href="index.html?subject_id=${encodeURIComponent(course.subject_id)}">ดูรายวิชาและเข้าเรียน</a>
         </div>
     `).join('');
 }
@@ -170,11 +170,10 @@ function renderSavedQuizReview(lesson) {
     if (!lesson.objective_passed || !questions.length) return '—';
     const answers = questions.map((item, index) => {
         const options = Array.isArray(item.options) ? item.options : [];
-        const teacherText = String(item.teacher_explanation || '').trim();
         const choices = options.map((option, choiceIndex) => `<div>${String.fromCharCode(65 + choiceIndex)}. ${escapeHtml(option)}</div>`).join('');
-        return `<article style="padding:12px;border-top:1px solid var(--border,#dbe3ef)"><strong>ข้อ ${index + 1}: ${escapeHtml(item.question_text)}</strong><div style="margin:6px 0">${choices}</div><p>คำตอบที่ถูก: ${escapeHtml(item.correct_choice)}. ${escapeHtml(item.correct_text)} · ${item.is_correct ? 'คุณตอบถูก' : 'คุณตอบผิด'}</p><div style="padding:9px;background:#f8fafc;border-radius:7px"><strong>คำอธิบายจากอาจารย์</strong><div style="white-space:pre-wrap">${escapeHtml(teacherText || 'อาจารย์กำหนดเฉลยข้อนี้ไว้')}</div></div></article>`;
+        return `<article style="padding:12px;border-top:1px solid var(--border,#dbe3ef)"><strong>ข้อ ${index + 1}: ${escapeHtml(item.question_text)}</strong><div style="margin:6px 0">${choices}</div><p>คำตอบที่ถูก: ${escapeHtml(item.correct_choice)}. ${escapeHtml(item.correct_text)} · ${item.is_correct ? 'คุณตอบถูก' : 'คุณตอบผิด'}</p></article>`;
     }).join('');
-    return `<details class="saved-quiz-review"><summary style="cursor:pointer;color:#315f98;font-weight:600">ดูเฉลยและคำอธิบาย (${questions.length} ข้อ)</summary><div style="margin-top:8px;border:1px solid var(--border,#dbe3ef);border-radius:8px;overflow:hidden">${answers}</div></details>`;
+    return `<details class="saved-quiz-review"><summary style="cursor:pointer;color:#315f98;font-weight:600">ดูเฉลย (${questions.length} ข้อ)</summary><div style="margin-top:8px;border:1px solid var(--border,#dbe3ef);border-radius:8px;overflow:hidden">${answers}</div></details>`;
 }
 
 function renderReports(courses) {

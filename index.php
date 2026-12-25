@@ -44,7 +44,7 @@ function hubLessonList(array $lessons): string {
         $title = hubEscape($lesson['title'] ?? '');
         $document = hubEscape($lesson['document_name'] ?: 'เปิดอ่านเอกสาร');
         $video = hubEscape($lesson['video_name'] ?: 'รับชมวิดีโอ');
-        $html .= '<article class="lesson-accordion is-collapsed"><button type="button" class="lesson-header" onclick="toggleLesson(' . $number . ')" aria-expanded="false"><span>บทที่ ' . $number . ': ' . $title . '</span><span class="lesson-chevron">▾</span></button><div class="lesson-body"><div class="curriculum-list">';
+        $html .= '<article id="lesson-' . $number . '" class="lesson-accordion is-collapsed"><button type="button" class="lesson-header" onclick="toggleLesson(' . $number . ')" aria-expanded="false"><span>บทที่ ' . $number . ': ' . $title . '</span><span class="lesson-chevron">▾</span></button><div class="lesson-body"><div class="curriculum-list">';
         if (trim((string) ($lesson['content'] ?? '')) !== '') $html .= '<div style="margin:0 0 12px;padding:12px 14px;border:1px solid #f0d6c5;border-radius:10px;background:#fffaf7;white-space:pre-wrap"><b>รายละเอียดบทเรียน</b><p style="margin:6px 0 0">' . nl2br(hubEscape($lesson['content'])) . '</p></div>';
         $html .= '<div class="curriculum-item"><div class="curr-left"><span class="curr-icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span><div class="curr-text"><b>เอกสารประกอบบทเรียน</b><p>' . $document . '</p></div></div><button class="btn-orange" onclick="openCourseDocument(' . $number . ')">เปิดอ่าน</button></div>';
         $html .= '<div class="curriculum-item"><div class="curr-left"><span class="curr-icon"><i class="fa-solid fa-circle-play" aria-hidden="true"></i></span><div class="curr-text"><b>วิดีโอสรุปบทเรียน</b><p>' . $video . '</p></div></div><button class="btn-orange" onclick="openCourseVideo(' . $number . ')">ชมวิดีโอ</button></div>';
@@ -370,7 +370,7 @@ $hubClientCourse = $hubCourse ? [
 </footer>
 
 <script>window.FLEXREAL_INITIAL = <?= json_encode(['courses' => $hubClientCourses, 'course' => $hubClientCourse, 'lessons' => $hubLessons, 'instructors' => $hubInstructors], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
-<script src="assets/js/web.js?v=20261022-course-type-labels"></script>
+<script src="assets/js/web.js?v=20261225-lesson-deep-links"></script>
 
 </body>
 </html>

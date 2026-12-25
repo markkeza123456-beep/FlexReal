@@ -55,6 +55,17 @@
 .learning-timeline-cell time { flex:0 0 145px; color:#718198; font-variant-numeric:tabular-nums; }
 .learning-timeline-text { min-width:0; flex:1; }
 .learning-timeline-student { flex:0 0 180px; }
+.learning-day-cell { padding:0!important; }
+.learning-day-group { border-bottom:1px solid #e5ebf3; }
+.learning-day-group > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; color:#263b59; cursor:pointer; list-style:none; }
+.learning-day-group > summary::-webkit-details-marker { display:none; }
+.learning-day-group > summary::before { content:'＋'; display:inline-grid; width:22px; height:22px; place-items:center; border-radius:50%; background:#edf4fc; color:#315f98; font-size:12px; }
+.learning-day-group[open] > summary::before { content:'−'; }
+.learning-day-group > summary span { color:#718198; font-size:12px; font-weight:500; }
+.learning-day-activities { padding:0 16px 8px 38px; }
+.learning-day-activities .learning-timeline-cell { padding:11px 0; border-top:1px solid #eef2f7; }
+.learning-open-lesson { flex:0 0 auto; padding:5px 9px; border:1px solid #d5e2f2; border-radius:7px; color:#315f98; font-size:12px; font-weight:600; text-decoration:none; white-space:nowrap; }
+.learning-open-lesson:hover { background:#edf4fc; }
 .learning-report-tools { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:12px 0; }
 .director-dashboard .learning-report-search { -webkit-appearance:none; appearance:none; width:200px!important; min-height:36px!important; padding:7px 12px!important; border:1px solid var(--border)!important; border-radius:8px!important; outline:none; background:var(--bg3)!important; color:var(--text)!important; box-shadow:none!important; font:400 13px 'Kanit',sans-serif!important; transition:border-color .2s; }
 .director-dashboard .learning-report-search::placeholder { color:var(--text-muted)!important; }

@@ -248,7 +248,7 @@ function renderLessonAccordion(containerId) {
         `;
         }
         return `
-        <div class="lesson-accordion ${lesson.expanded ? 'is-expanded' : 'is-collapsed'}">
+            <div id="lesson-${lesson.index}" class="lesson-accordion ${lesson.expanded ? 'is-expanded' : 'is-collapsed'}">
             <button type="button" class="lesson-header" onclick="toggleLesson(${lesson.index})" aria-expanded="${lesson.expanded ? 'true' : 'false'}">
                 <span>บทที่ ${lesson.index}: ${escapeHtml(lesson.title)}</span>
                 <span class="lesson-chevron">${lesson.expanded ? '▴' : '▾'}</span>
@@ -1673,6 +1673,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!initialRender || !Array.isArray(initialRender.courses)) await loadAllCourses();
     if (initialRender?.course && enrolledCourses[currentSubjectId] && currentUser?.logged_in && currentUser.role === 'student') {
         await fetchCourseProgress(currentSubjectId);
+    }
+    const lessonHash = window.location.hash.match(/^#lesson-(\d+)$/);
+    const requestedLesson = Number(new URLSearchParams(window.location.search).get('lesson') || lessonHash?.[1] || 0);
+    if (initialRender?.course && requestedLesson > 0) {
+        const targetLesson = currentLessonsData.find((lesson) => lesson.index === requestedLesson);
+        if (targetLesson && !targetLesson.expanded) toggleLesson(requestedLesson);
+        window.setTimeout(() => document.getElementById(`lesson-${requestedLesson}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
     }
 });
 

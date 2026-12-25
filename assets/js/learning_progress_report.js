@@ -10,6 +10,7 @@
   const studentView = document.body.classList.contains('student-dashboard-page') || Boolean(document.getElementById('dashboard-page'));
   const directorView = document.body.classList.contains('director-dashboard');
   const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+  const dayFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full', timeZone: 'Asia/Bangkok' });
   let days = 1;
   let page = 1;
   let pages = 1;
@@ -24,14 +25,13 @@
       body.innerHTML = '<tr><td class="learning-timeline-empty">ไม่พบข้อมูลในช่วงเวลานี้</td></tr>';
       return;
     }
-    body.innerHTML = rows.map(row => {
-      const activities = Array.isArray(row.activities) ? row.activities : [];
-      if (!activities.length) return `<tr><td class="learning-timeline-empty">${studentView ? '' : `<strong>${esc(row.student_name || 'ไม่ระบุชื่อ')} — </strong>`}ไม่มีความเคลื่อนไหวในช่วงนี้</td></tr>`;
-      return activities.map((activity, index) => {
+    const grouped = new Map();
+    rows.forEach(row => (Array.isArray(row.activities) ? row.activities : []).forEach(activity => {
         const date = new Date(activity.occurred_at);
         const time = Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date);
-        const title = esc(activity.activity_title || 'กิจกรรม');
-        const student = !studentView && index === 0 ? `<strong class="learning-timeline-student">${esc(row.student_name || 'ไม่ระบุชื่อ')}</strong>` : '';
+        const day = Number.isNaN(date.getTime()) ? 'ไม่ระบุวันที่' : dayFormat.format(date);
+        const title = String(activity.activity_title || 'กิจกรรม');
+        const student = !studentView ? `<strong class="learning-timeline-student">${esc(row.student_name || 'ไม่ระบุชื่อ')}</strong>` : '';
         const attempt = Number(activity.attempt_number || 0);
         let label = '';
         let badge = '';
@@ -49,9 +49,17 @@
           label = `ส่งแบบทดสอบ: ${title} (รอบที่ ${attempt}) — คะแนน ${Number(activity.score || 0)}/${Number(activity.total_score || 0)} (${resultLabel})`;
           badge = passed ? '<span class="learning-badge is-passed">ผ่าน</span>' : pending ? '<span class="learning-badge is-started">รอตรวจ</span>' : `<span class="learning-badge is-failed">ไม่ผ่าน${retry}</span>`;
         }
-        return `<tr><td class="learning-timeline-cell">${student}<time datetime="${esc(activity.occurred_at)}">${esc(time)}</time><span class="learning-timeline-text">— ${esc(label)}</span>${badge}</td></tr>`;
-      }).join('');
-    }).join('');
+        const destination = studentView && activity.course_id && activity.lesson_position
+          ? `<a class="learning-open-lesson" href="index.php?subject_id=${encodeURIComponent(activity.course_id)}#lesson-${Number(activity.lesson_position)}">เปิดบท <span aria-hidden="true">→</span></a>` : '';
+        const entry = `<div class="learning-timeline-cell">${student}<time datetime="${esc(activity.occurred_at)}">${esc(time)}</time><span class="learning-timeline-text">${esc(label)}</span>${badge}${destination}</div>`;
+        if (!grouped.has(day)) grouped.set(day, []);
+        grouped.get(day).push(entry);
+    }));
+    if (!grouped.size) {
+      body.innerHTML = '<tr><td class="learning-timeline-empty">ไม่พบข้อมูลในช่วงเวลานี้</td></tr>';
+      return;
+    }
+    body.innerHTML = [...grouped.entries()].map(([day, entries], index) => `<tr><td class="learning-day-cell"><details class="learning-day-group" ${index === 0 ? 'open' : ''}><summary><strong>${esc(day)}</strong><span>${entries.length} กิจกรรม</span></summary><div class="learning-day-activities">${entries.join('')}</div></details></td></tr>`).join('');
   }
 
   async function load() {

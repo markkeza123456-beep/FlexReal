@@ -95,7 +95,7 @@ LIMIT 5")->fetchAll(PDO::FETCH_ASSOC) ?: [];
   <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
   <link rel="stylesheet" href="assets/css/director_dash.css?v=20261028-director-search">
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
-  <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261028-search-style-v2">
+  <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-grouped-days">
 </head>
 <body class="director-dashboard">
   <header class="director-topbar">
@@ -218,7 +218,7 @@ LIMIT 5")->fetchAll(PDO::FETCH_ASSOC) ?: [];
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-  <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
+  <script src="assets/js/learning_progress_report.js?v=20261225-grouped-days"></script>
   <script>
     const courseRows = <?= json_encode($courseRows, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     const graduationStatusCounts = <?= json_encode($graduationStatusCounts, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;

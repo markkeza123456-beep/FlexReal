@@ -478,6 +478,13 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
 .lesson-card:hover { border-color: var(--brand-400); transform:translateY(-1px); }
 .lesson-card-head h3 { font-size:16px; color:var(--text); }
 .lesson-card-head { margin-bottom:16px; }
+.lesson-card-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.lesson-course-link,.lesson-open-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid #d3e1f1; border-radius:8px; background:#f7faff; color:#315f98; font-size:12px; font-weight:600; text-decoration:none; white-space:nowrap; transition:background .16s,border-color .16s; }
+.lesson-course-link { padding:7px 10px; }
+.lesson-open-link { padding:5px 8px; }
+.lesson-course-link:hover,.lesson-open-link:hover { border-color:#7ca8d6; background:#eaf3ff; }
+.lesson-breakdown-row { gap:12px; }
+.lesson-detail { flex:1; min-width:0; }
 .course-description { color:var(--text-dim); font-size:13px; margin:8px 0 12px; }
 .course-progress-label { display:flex; justify-content:space-between; color:var(--text-dim); font-size:12px; margin-top:18px; }
 .progress-bar-bg { height:7px; background:var(--bg3); border-radius:99px; border:1px solid var(--border); }
