@@ -182,6 +182,9 @@ foreach ($subjectIds as $subjectId) {
 }
 
 
+$studentRows = [];
+$lessonScoresByStudent = [];
+if ($selectedSubjectId !== '') {
 $studentStmt = $conn->prepare("
     SELECT st.user_id AS student_id, st.full_name AS student_name, st.student_level AS class_name,
            STRING_AGG(DISTINCT c.course_id::text, ',') AS subject_ids,
@@ -231,6 +234,7 @@ $studentStmt = $conn->prepare("
     ORDER BY st.full_name ASC
 ");
 $studentStmt->execute([':teacher_id' => $teacherId, ':selected_subject_id' => $selectedSubjectId]);
+$studentRows = $studentStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Load each selected-course student's latest result per lesson.
 $lessonScoreStmt = $conn->prepare("
@@ -261,7 +265,6 @@ $lessonScoreStmt = $conn->prepare("
     ORDER BY st.user_id, c.name, l.position, l.lesson_id
 ");
 $lessonScoreStmt->execute([':teacher_id' => $teacherId, ':selected_subject_id' => $selectedSubjectId]);
-$lessonScoresByStudent = [];
 foreach ($lessonScoreStmt->fetchAll(PDO::FETCH_ASSOC) as $lessonScore) {
     $lessonScoresByStudent[(string) $lessonScore['student_id']][] = [
         'course_id' => (string) $lessonScore['course_id'],
@@ -274,11 +277,12 @@ foreach ($lessonScoreStmt->fetchAll(PDO::FETCH_ASSOC) as $lessonScore) {
         'transferred' => filter_var($lessonScore['is_transferred'], FILTER_VALIDATE_BOOLEAN),
     ];
 }
+}
 
 $students = [];
 $sumRawScores = 0;
 $studentsWithAttempts = 0;
-foreach ($studentStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+foreach ($studentRows as $row) {
     $realScore = (int) round((float) $row['real_score']);
     if ((int) $row['attempted_lessons'] > 0) {
         $sumRawScores += (float) $row['raw_score_sum'];
