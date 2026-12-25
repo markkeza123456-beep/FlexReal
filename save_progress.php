@@ -67,27 +67,46 @@ try {
                     last_opened_at = now(), last_activity_at = now(), updated_at = now()';
         $params = [':student_id' => $studentId, ':lesson_id' => $lessonId, ':progress_value' => $position, ':is_completed' => $isCompleted ? 'true' : 'false', ':video_position' => (int) floor($position), ':video_percent' => $percent];
     } else {
-        $percent = min(100.0, max(0.0, (float) $progressValue));
-        $currentPage = filter_var($_POST['current_page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $currentPage = filter_var($_POST['current_page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         $totalPages = filter_var($_POST['total_pages'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($currentPage !== false && $totalPages !== false) {
-            $currentPage = min($currentPage, $totalPages);
+        if ($currentPage === false || $totalPages === false || $currentPage > $totalPages) {
+            progressJson(['ok' => false, 'message' => 'ข้อมูลหน้าเอกสารไม่ถูกต้อง'], 400);
         }
-        $page = $currentPage !== false ? (int) $currentPage : max(0, (int) ($_POST['resume_page'] ?? 0));
-        $completed = $percent >= 100;
-        $sql = 'INSERT INTO public.lesson_progress
-                    (student_id, lesson_id, progress_value, progress_type, is_completed, document_progress_percent,
-                     document_page_index, opened_count, first_opened_at, last_opened_at, last_activity_at, updated_at)
-                VALUES (:student_id, :lesson_id, :progress_value, \'document\', :is_completed, :document_percent,
-                        :document_page, 1, now(), now(), now(), now())
-                ON CONFLICT (student_id, lesson_id, progress_type) DO UPDATE SET
-                    progress_value = GREATEST(lesson_progress.progress_value, EXCLUDED.progress_value),
-                    is_completed = lesson_progress.is_completed OR EXCLUDED.is_completed,
-                    document_progress_percent = GREATEST(lesson_progress.document_progress_percent, EXCLUDED.document_progress_percent),
-                    document_page_index = CASE WHEN EXCLUDED.document_page_index > 0 THEN EXCLUDED.document_page_index ELSE lesson_progress.document_page_index END,
-                    opened_count = GREATEST(lesson_progress.opened_count, 1),
-                    last_opened_at = now(), last_activity_at = now(), updated_at = now()';
-        $params = [':student_id' => $studentId, ':lesson_id' => $lessonId, ':progress_value' => $percent, ':is_completed' => $completed ? 'true' : 'false', ':document_percent' => $percent, ':document_page' => $page];
+        $conn->beginTransaction();
+        $existing = $conn->prepare("SELECT document_page_index, updated_at FROM public.lesson_progress WHERE student_id = :student_id AND lesson_id = :lesson_id AND progress_type = 'document' FOR UPDATE");
+        $existing->execute([':student_id' => $studentId, ':lesson_id' => $lessonId]);
+        $row = $existing->fetch(PDO::FETCH_ASSOC);
+        if ($currentPage === 0) {
+            if (!$row) {
+                $init = $conn->prepare("INSERT INTO public.lesson_progress (student_id, lesson_id, progress_value, progress_type, is_completed, document_progress_percent, document_page_index, opened_count, first_opened_at, last_opened_at, last_activity_at, updated_at) VALUES (:student_id, :lesson_id, 0, 'document', FALSE, 0, 0, 1, now(), now(), now(), now()) ON CONFLICT (student_id, lesson_id, progress_type) DO NOTHING");
+                $init->execute([':student_id' => $studentId, ':lesson_id' => $lessonId]);
+            } else {
+                $touch = $conn->prepare("UPDATE public.lesson_progress SET last_opened_at = now(), last_activity_at = now(), updated_at = now() WHERE student_id = :student_id AND lesson_id = :lesson_id AND progress_type = 'document'");
+                $touch->execute([':student_id' => $studentId, ':lesson_id' => $lessonId]);
+            }
+            $conn->commit();
+            progressJson(['ok' => true, 'document_page_index' => (int) ($row['document_page_index'] ?? 0), 'document_progress_percent' => 0]);
+        }
+        if (!$row) {
+            $conn->rollBack();
+            progressJson(['ok' => false, 'message' => 'กรุณาเปิดตัวอ่านเอกสารใหม่อีกครั้ง'], 409);
+        }
+        $savedPage = max(0, (int) $row['document_page_index']);
+        if ($currentPage > $savedPage) {
+            $elapsed = time() - strtotime((string) $row['updated_at']);
+            if ($currentPage !== $savedPage + 1 || $elapsed < 8) {
+                $conn->rollBack();
+                progressJson(['ok' => false, 'message' => 'ต้องอ่านหน้าปัจจุบันให้ครบก่อน แล้วจึงไปหน้าถัดไป'], 409);
+            }
+            $percent = min(100.0, $currentPage * 100 / $totalPages);
+            $completed = $currentPage >= $totalPages;
+            $update = $conn->prepare("UPDATE public.lesson_progress SET progress_value = GREATEST(progress_value, :progress_value), is_completed = is_completed OR :is_completed, document_progress_percent = GREATEST(document_progress_percent, :percent), document_page_index = GREATEST(document_page_index, :page), last_opened_at = now(), last_activity_at = now(), updated_at = now() WHERE student_id = :student_id AND lesson_id = :lesson_id AND progress_type = 'document'");
+            $update->execute([':progress_value' => $percent, ':is_completed' => $completed ? 'true' : 'false', ':percent' => $percent, ':page' => $currentPage, ':student_id' => $studentId, ':lesson_id' => $lessonId]);
+        } else {
+            $percent = min(100.0, $savedPage * 100 / $totalPages);
+        }
+        $conn->commit();
+        progressJson(['ok' => true, 'document_page_index' => max($savedPage, $currentPage), 'document_progress_percent' => $percent, 'is_completed' => max($savedPage, $currentPage) >= $totalPages]);
     }
     $conn->prepare($sql)->execute($params);
     $conn->commit();
