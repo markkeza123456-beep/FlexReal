@@ -187,5 +187,5 @@ header('Content-Type: text/html; charset=utf-8');
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 <script>window.lessonDocumentPayload = <?= $documentProgressPayload ?>;</script>
-<script type="module" src="assets/js/pdf_reader.js?v=20261225-page-reader"></script>
+<script type="module" src="assets/js/pdf_reader.js?v=20261225-instant-progress"></script>
 </html>

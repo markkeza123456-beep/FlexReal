@@ -92,10 +92,9 @@ try {
         }
         $savedPage = max(0, (int) $row['document_page_index']);
         if ($currentPage > $savedPage) {
-            $elapsed = time() - strtotime((string) $row['updated_at']);
-            if ($currentPage !== $savedPage + 1 || $elapsed < 8) {
+            if ($currentPage !== $savedPage + 1) {
                 $conn->rollBack();
-                progressJson(['ok' => false, 'message' => 'ต้องอ่านหน้าปัจจุบันให้ครบก่อน แล้วจึงไปหน้าถัดไป'], 409);
+                progressJson(['ok' => false, 'message' => 'กรุณาเปิดอ่านหน้าตามลำดับ'], 409);
             }
             $percent = min(100.0, $currentPage * 100 / $totalPages);
             $completed = $currentPage >= $totalPages;

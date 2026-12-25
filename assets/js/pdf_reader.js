@@ -7,8 +7,7 @@ const next = document.getElementById('pdf-next-page');
 const zoomLabel = document.getElementById('pdf-zoom-label');
 const zoomOut = document.getElementById('pdf-zoom-out');
 const zoomIn = document.getElementById('pdf-zoom-in');
-let pdf, pageNumber = 1, baseScale = 1, zoom = 1, viewedAt = Date.now(), timer;
-const dwellSeconds = 8;
+let pdf, pageNumber = 1, baseScale = 1, zoom = 1, timer, savingPage = false;
 
 async function savePage(completedPage) {
   const body = new FormData();
@@ -27,12 +26,25 @@ async function savePage(completedPage) {
 function updateControls() {
   status.textContent = `หน้า ${pageNumber} / ${pdf.numPages}`;
   prev.disabled = pageNumber <= 1;
-  const remaining = dwellSeconds - Math.floor((Date.now() - viewedAt) / 1000);
-  next.disabled = pageNumber > payload.resumePage + 1 || (pageNumber > payload.resumePage && remaining > 0);
-  next.textContent = pageNumber >= pdf.numPages ? (pageNumber <= payload.resumePage ? 'อ่านครบแล้ว' : (remaining > 0 ? `ยืนยันหน้า (${remaining})` : 'อ่านครบแล้ว')) : (pageNumber <= payload.resumePage ? 'ถัดไป' : (remaining > 0 ? `ถัดไป (${remaining})` : 'ถัดไป'));
+  const pageSaved = pageNumber <= payload.resumePage;
+  next.disabled = !pageSaved;
+  next.textContent = pageNumber >= pdf.numPages && pageSaved ? 'อ่านครบแล้ว' : (savingPage ? 'กำลังบันทึก…' : 'ถัดไป');
   zoomLabel.textContent = `${Math.round(baseScale * zoom * 100)}%`;
-  clearInterval(timer);
-  if (pageNumber > payload.resumePage && remaining > 0) timer = setInterval(updateControls, 250);
+}
+async function autoSaveCurrentPage() {
+  if (savingPage || pageNumber <= payload.resumePage) return;
+  savingPage = true;
+  updateControls();
+  try {
+    await savePage(pageNumber);
+  } catch (error) {
+    console.error('Document progress save failed:', error);
+    status.textContent = 'บันทึกไม่สำเร็จ กำลังลองใหม่…';
+    timer = setTimeout(autoSaveCurrentPage, 2500);
+  } finally {
+    savingPage = false;
+    updateControls();
+  }
 }
 async function renderPage() {
   const page = await pdf.getPage(pageNumber);
@@ -49,15 +61,15 @@ async function renderPage() {
   canvas.setAttribute('aria-label', `หน้า ${pageNumber} จาก ${pdf.numPages}`);
   pages.replaceChildren(canvas);
   await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport, transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] }).promise;
-  viewedAt = Date.now();
   updateControls();
+  clearTimeout(timer);
+  if (pageNumber > payload.resumePage) {
+    void autoSaveCurrentPage();
+  }
 }
 prev.addEventListener('click', async () => { if (pageNumber > 1) { pageNumber--; await renderPage(); } });
 next.addEventListener('click', async () => {
-  if (pageNumber > payload.resumePage) {
-    if ((Date.now() - viewedAt) / 1000 < dwellSeconds) return;
-    try { await savePage(pageNumber); } catch (error) { alert(error.message); return; }
-  }
+  if (pageNumber > payload.resumePage || savingPage) return;
   if (pageNumber < pdf.numPages) { pageNumber++; await renderPage(); }
   else updateControls();
 });
