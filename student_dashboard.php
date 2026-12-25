@@ -16,11 +16,10 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flexible Learning Hub - Student Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-review-popup-v2">
+    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-resume-progress-filter-v1">
     <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-student-mobile-report-overflow-v1">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
-    <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-course-filter-v2">
 </head>
 <body class="student-dashboard-page">
     <div class="dashboard-container">
@@ -87,24 +86,6 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                     </div>
                 </section>
 
-                <section class="content-card learning-report-card" aria-labelledby="learningReportTitle">
-                    <div class="card-header" style="flex-wrap:wrap;gap:12px">
-                        <div><h2 id="learningReportTitle">ความคืบหน้าการเรียนรู้ย้อนหลัง</h2><p id="learningProgressSummary" aria-live="polite">กำลังโหลดข้อมูล...</p></div>
-                        <div class="learning-range-controls" role="group" aria-label="เลือกช่วงเวลารายงาน">
-                            <label class="sr-only" for="learningCourseFilter">กรองกิจกรรมตามวิชา</label>
-                            <select id="learningCourseFilter" class="learning-course-filter" aria-label="กรองกิจกรรมตามวิชา"><option value="">ทุกวิชา</option></select>
-                            <button type="button" class="learning-range-btn is-active" data-learning-days="1" aria-pressed="true">วันนี้</button>
-                            <button type="button" class="learning-range-btn" data-learning-days="3" aria-pressed="false">ย้อนหลัง 3 วัน</button>
-                            <button type="button" class="learning-range-btn" data-learning-days="7" aria-pressed="false">ย้อนหลัง 7 วัน</button>
-                        </div>
-                    </div>
-                    <div class="table-responsive"><table class="data-table learning-timeline-table"><thead><tr><th>เวลา — กิจกรรม</th></tr></thead><tbody id="learningProgressBody"><tr><td style="text-align:center">กำลังโหลด...</td></tr></tbody></table></div>
-                    <nav class="learning-pagination" aria-label="เปลี่ยนหน้ารายงาน">
-                        <button type="button" class="learning-pagination-btn" id="learningProgressPrev" aria-label="ไปหน้าก่อนหน้า"><span aria-hidden="true">‹</span> ก่อนหน้า</button>
-                        <button type="button" class="learning-pagination-btn is-next" id="learningProgressNext" aria-label="ไปหน้าถัดไป">ถัดไป <span aria-hidden="true">›</span></button>
-                    </nav>
-                </section>
-
                 <section class="stats-grid student-stats-grid">
                     <div class="stat-card orange">
                         <p class="label">รายวิชาบนเว็บไซต์</p>
@@ -126,8 +107,14 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                 <section class="content-card">
                     <div class="card-header">
                         <h2>ความคืบหน้าการเรียน</h2>
-                        <input type="text" id="courseSearch" placeholder="ค้นหาวิชาเรียน...">
+                        <div class="dashboard-course-tools">
+                            <label class="sr-only" for="courseFilter">เลือกวิชา</label>
+                            <select id="courseFilter" aria-label="กรองตามรายวิชา"><option value="all">ทุกวิชา</option></select>
+                            <label class="sr-only" for="courseSearch">ค้นหาวิชา</label>
+                            <input type="search" id="courseSearch" placeholder="ค้นหาวิชาเรียน...">
+                        </div>
                     </div>
+                    <section class="resume-learning-card" id="resumeLearningCard" aria-live="polite" hidden></section>
                     <div class="table-responsive">
                         <table class="data-table course-progress-table">
                             <colgroup>
@@ -285,8 +272,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261225-review-popup-v2"></script>
-    <script src="assets/js/learning_progress_report.js?v=20261225-course-filter-v2"></script>
+    <script src="assets/js/student_dashboard.js?v=20261225-resume-progress-filter-v1"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

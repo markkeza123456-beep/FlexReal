@@ -98,11 +98,16 @@ function renderTable(courses) {
 
     tbody.innerHTML = courses.map((item, index) => {
         const progress = Math.max(0, Math.min(100, Number(item.progress) || 0));
+        const lessons = Array.isArray(item.lessons) ? item.lessons : [];
+        const avg = (key) => lessons.length ? Math.round(lessons.reduce((sum, lesson) => sum + Math.max(0, Math.min(100, Number(lesson[key]) || 0)), 0) / lessons.length) : 0;
+        const mediaSummary = item.is_enrolled && lessons.length
+            ? `<small class="course-progress-breakdown">เอกสาร ${avg('document_progress_percent')}% · วิดีโอ ${avg('video_progress_percent')}% · แบบทดสอบ ${avg('quiz_progress_percent')}%</small>`
+            : '';
         const progressCell = !item.is_enrolled
             ? '<span>—</span>'
             : item.is_transferred
             ? '<span class="course-transfer-status">ผ่านการเทียบโอน</span>'
-            : `<span>${progress}%</span>`;
+            : `<span>${progress}%</span>${mediaSummary}<span class="course-progress-track" role="progressbar" aria-label="ความคืบหน้า ${escapeHtml(item.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></span>`;
         const resultCell = !item.is_enrolled
             ? '<span>ยังไม่ได้ลงทะเบียน</span>'
             : item.is_transferred
@@ -111,6 +116,45 @@ function renderTable(courses) {
         const curriculumNote = item.is_in_curriculum === false ? '<small class="catalog-course-note">รายวิชาบนเว็บไซต์</small>' : '';
         return `<tr><td style="color:#888">${escapeHtml(item.id || String(index + 1).padStart(2, '0'))}</td><td>${escapeHtml(item.code ? `${item.code} · ` : '')}${escapeHtml(item.name)} ${subjectTypeBadge(item.subject_type)}${curriculumNote}</td><td>${progressCell}</td><td>${resultCell}</td></tr>`;
     }).join('');
+}
+
+function renderResumeLearning(courses) {
+    const card = document.getElementById('resumeLearningCard');
+    if (!card) return;
+    const recent = courses.flatMap((course) => (Array.isArray(course.lessons) ? course.lessons : []).map((lesson) => ({ course, lesson })))
+        .filter(({ lesson }) => lesson.last_activity_at)
+        .sort((a, b) => new Date(b.lesson.last_activity_at).getTime() - new Date(a.lesson.last_activity_at).getTime())[0];
+    const fallbackCourse = courses.find((course) => course.is_enrolled && !course.is_passed && Array.isArray(course.lessons) && course.lessons.length);
+    const target = recent || (fallbackCourse ? { course: fallbackCourse, lesson: fallbackCourse.lessons.find((lesson) => !lesson.is_passed) || fallbackCourse.lessons[0] } : null);
+    if (!target) {
+        card.hidden = true;
+        card.innerHTML = '';
+        return;
+    }
+    const { course, lesson } = target;
+    const isRecent = Boolean(recent);
+    const label = isRecent ? 'เรียนต่อจากล่าสุด' : 'เริ่มเรียน';
+    const href = `index.php?subject_id=${encodeURIComponent(course.subject_id)}&lesson=${encodeURIComponent(lesson.position)}#lesson-${encodeURIComponent(lesson.position)}`;
+    const lastSeen = isRecent ? `<span>เปิดล่าสุด: ${escapeHtml(formatReportDate(lesson.last_activity_at))}</span>` : '<span>เลือกบทเรียนที่ยังเรียนไม่จบไว้ให้แล้ว</span>';
+    card.hidden = false;
+    card.innerHTML = `<div class="resume-learning-copy"><span class="resume-learning-eyebrow">${label}</span><h3>${escapeHtml(course.name)}</h3><p>บทที่ ${Number(lesson.position)} · ${escapeHtml(lesson.title || '')}</p>${lastSeen}</div><a class="resume-learning-button" href="${href}">${label}<span aria-hidden="true"> →</span></a>`;
+}
+
+function renderDashboardCourseList() {
+    const select = document.getElementById('courseFilter');
+    const search = document.getElementById('courseSearch');
+    if (!select) return;
+    const selected = select.value || 'all';
+    select.replaceChildren(new Option('ทุกวิชา', 'all'));
+    dashboardState.courses.forEach((course) => select.add(new Option(course.name, String(course.subject_id))));
+    select.value = dashboardState.courses.some((course) => String(course.subject_id) === selected) ? selected : 'all';
+    const term = String(search?.value || '').trim().toLocaleLowerCase('th-TH');
+    const visible = dashboardState.courses.filter((course) => {
+        const matchesCourse = select.value === 'all' || String(course.subject_id) === select.value;
+        const matchesSearch = !term || [course.name, course.code].filter(Boolean).join(' ').toLocaleLowerCase('th-TH').includes(term);
+        return matchesCourse && matchesSearch;
+    });
+    renderTable(visible);
 }
 
 function fmtDashboardNumber(value) {
@@ -533,7 +577,8 @@ async function loadDashboardData() {
     updateStats(result.stats || {}, dashboardState.courses);
     renderLessons(dashboardState.registeredCourses);
     renderReports(dashboardState.courses, dashboardState.stats);
-    document.dispatchEvent(new CustomEvent('student-courses-ready', { detail: dashboardState.courses }));
+    renderResumeLearning(dashboardState.registeredCourses);
+    renderDashboardCourseList();
     loadGraduationTracker().catch((error) => {
         const message = document.getElementById('graduationTrackerMessage');
         if (message) message.textContent = error.message || 'โหลดความคืบหน้าการจบไม่สำเร็จ';
@@ -545,11 +590,8 @@ Object.entries(navBtns).forEach(([key, button]) => {
     button.addEventListener('click', () => showPage(key));
 });
 
-document.getElementById('courseSearch')?.addEventListener('input', (e) => {
-    const term = e.target.value.toLowerCase();
-    const filtered = dashboardState.courses.filter((course) => course.name.toLowerCase().includes(term));
-    renderTable(filtered);
-});
+document.getElementById('courseSearch')?.addEventListener('input', renderDashboardCourseList);
+document.getElementById('courseFilter')?.addEventListener('change', renderDashboardCourseList);
 
 const initialPage = window.location.hash === '#settings' ? 'settings' : 'dashboard';
 showPage(initialPage);
