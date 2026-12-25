@@ -29,6 +29,8 @@ $studentFetchLimit = 5000;
 
 try {
     require_once __DIR__ . '/config/db.php';
+    require_once __DIR__ . '/learning_progress_lib.php';
+    ensureLearningProgressTables($conn);
     $scope = $roleScope[$role];
     $params = [':search' => '%' . $search . '%'];
     $scopeSql = '';
@@ -66,13 +68,16 @@ try {
         $lessonCourseFilter = '';
         $startCourseFilter = '';
         $submitCourseFilter = '';
+        $enterCourseFilter = '';
         if ($courseFilter !== '') {
             $lessonCourseFilter = ' AND l.course_id::text = :course_lesson';
             $startCourseFilter = ' AND l.course_id::text = :course_start';
             $submitCourseFilter = ' AND l.course_id::text = :course_submit';
+            $enterCourseFilter = ' AND ca.course_id = :course_enter';
             $detailParams[':course_lesson'] = $courseFilter;
             $detailParams[':course_start'] = $courseFilter;
             $detailParams[':course_submit'] = $courseFilter;
+            $detailParams[':course_enter'] = $courseFilter;
         }
         foreach ($studentIds as $index => $studentId) {
             $key = ':student_' . $index;
@@ -83,21 +88,25 @@ try {
         $timelineSql = "WITH activity AS (
             SELECT lp.student_id::text AS student_id,
                    MAX(COALESCE(lp.last_activity_at, lp.last_opened_at, lp.updated_at)) AS occurred_at,
-                   'lesson'::text AS activity_type,
+                   CASE WHEN lp.progress_type = 'video' THEN 'video'::text ELSE 'document'::text END AS activity_type,
                    COALESCE(c.name || ' · ' || l.title, l.title, 'บทเรียน') AS activity_title,
                    NULL::integer AS attempt_number, NULL::numeric AS score, NULL::numeric AS total_score,
-                   NULL::text AS result_status, BOOL_OR(lp.is_completed) AS is_completed, lp.lesson_id::text AS item_id
+                   NULL::text AS result_status, BOOL_OR(lp.is_completed) AS is_completed, lp.lesson_id::text AS item_id,
+                   MAX(lp.document_page_index)::integer AS document_page_index,
+                   MAX(lp.document_progress_percent)::numeric AS document_progress_percent,
+                   MAX(lp.video_progress_percent)::numeric AS video_progress_percent
             FROM public.lesson_progress lp
             JOIN public.lessons l ON l.lesson_id = lp.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id
             WHERE lp.progress_type IN ('document', 'video')
               AND COALESCE(lp.last_activity_at, lp.last_opened_at, lp.updated_at) >= CAST(:detail_range_start AS timestamptz)
               AND lp.student_id::text IN ({$inSql}){$lessonCourseFilter}
-            GROUP BY lp.student_id, lp.lesson_id, c.name, l.title
+            GROUP BY lp.student_id, lp.lesson_id, lp.progress_type, c.name, l.title
             UNION ALL
             SELECT qs.student_id::text, qs.started_at, 'quiz_start'::text,
                    COALESCE(c.name || ' · ' || l.title, l.title, 'แบบทดสอบ'),
                    qs.attempt_number, NULL::numeric, NULL::numeric, NULL::text, FALSE, qs.session_id::text
+                   , NULL::integer, NULL::numeric, NULL::numeric
             FROM public.quiz_attempt_sessions qs
             JOIN public.lessons l ON l.lesson_id = qs.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id
@@ -106,12 +115,23 @@ try {
             UNION ALL
             SELECT qa.student_id::text, qa.submitted_at, 'quiz_submit'::text,
                    COALESCE(c.name || ' · ' || l.title, l.title, 'แบบทดสอบ'),
-                   qa.attempt_number, qa.score, qa.total_score, qa.status, FALSE, qa.attempt_id::text
+                   qa.attempt_number, qa.score, qa.total_score, qa.status, FALSE, qa.attempt_id::text,
+                   NULL::integer, NULL::numeric, NULL::numeric
             FROM public.quiz_attempts qa
             JOIN public.lessons l ON l.lesson_id = qa.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id
             WHERE qa.submitted_at >= CAST(:detail_range_start AS timestamptz)
               AND qa.student_id::text IN ({$inSql}){$submitCourseFilter}
+            UNION ALL
+            SELECT ca.student_id::text, ca.occurred_at, ca.activity_type,
+                   COALESCE(c.name || ' · เปิดรายวิชา', 'เปิดรายวิชา'),
+                   NULL::integer, NULL::numeric, NULL::numeric, NULL::text, FALSE, ca.activity_id::text,
+                   NULL::integer, NULL::numeric, NULL::numeric
+            FROM public.student_learning_activity ca
+            LEFT JOIN public.courses c ON c.course_id::text = ca.course_id
+            WHERE ca.activity_type = 'course_enter'
+              AND ca.occurred_at >= CAST(:detail_range_start AS timestamptz)
+              AND ca.student_id::text IN ({$inSql}){$enterCourseFilter}
         ) SELECT * FROM activity ORDER BY occurred_at DESC, activity_type ASC, item_id DESC";
         $timelineStmt = $conn->prepare($timelineSql);
         $timelineStmt->execute($detailParams);

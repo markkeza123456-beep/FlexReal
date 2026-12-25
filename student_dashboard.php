@@ -16,11 +16,11 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flexible Learning Hub - Student Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-review-popup">
+    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-review-popup-v2">
     <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-student-mobile-report-overflow-v1">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
-    <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-course-filter">
+    <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-course-filter-v2">
 </head>
 <body class="student-dashboard-page">
     <div class="dashboard-container">
@@ -285,8 +285,8 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261225-review-popup"></script>
-    <script src="assets/js/learning_progress_report.js?v=20261225-course-filter"></script>
+    <script src="assets/js/student_dashboard.js?v=20261225-review-popup-v2"></script>
+    <script src="assets/js/learning_progress_report.js?v=20261225-course-filter-v2"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

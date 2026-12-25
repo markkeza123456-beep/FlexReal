@@ -1081,6 +1081,8 @@ function showCourse(subjectId) {
 function goToCourseLearning(event) {
     if (event) event.preventDefault();
     if (!enrolledCourses[currentSubjectId]) { alert('กรุณาลงรายวิชาก่อนเข้าเนื้อหาบทเรียน'); return; }
+    const activityBody = new URLSearchParams({ course_id: String(currentSubjectId) });
+    fetch('track_learning_activity.php', { method: 'POST', body: activityBody, credentials: 'same-origin', keepalive: true }).catch(() => {});
     document.getElementById('learning-title').innerText = document.getElementById('detail-title').innerText;
     document.getElementById('learning-desc-top').innerText = document.getElementById('detail-desc-top').innerText;
     showPage('course-learning');

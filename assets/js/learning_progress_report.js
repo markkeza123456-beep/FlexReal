@@ -34,9 +34,18 @@
         const attempt = Number(activity.attempt_number || 0);
         let label = '';
         let badge = '';
-        if (activity.activity_type === 'lesson') {
-          label = `เข้าเรียน: ${title}`;
-          badge = activity.is_completed ? '<span class="learning-badge is-passed">สำเร็จ</span>' : '<span class="learning-badge is-lesson">เข้าเรียน</span>';
+        if (activity.activity_type === 'course_enter') {
+          label = `เข้าเรียนรายวิชา: ${title}`;
+          badge = '<span class="learning-badge is-lesson">เข้าเรียน</span>';
+        } else if (activity.activity_type === 'document') {
+          const pageNumber = Number(activity.document_page_index || 0);
+          const percent = Math.round(Number(activity.document_progress_percent || 0));
+          label = `อ่านเอกสาร: ${title} · หน้า ${pageNumber} · ${percent}%`;
+          badge = activity.is_completed ? '<span class="learning-badge is-passed">อ่านครบ</span>' : '<span class="learning-badge is-lesson">กำลังอ่าน</span>';
+        } else if (activity.activity_type === 'video') {
+          const percent = Math.round(Number(activity.video_progress_percent || 0));
+          label = `ดูวิดีโอ: ${title} · ${percent}%`;
+          badge = activity.is_completed ? '<span class="learning-badge is-passed">ดูครบ</span>' : '<span class="learning-badge is-lesson">กำลังดู</span>';
         } else if (activity.activity_type === 'quiz_start') {
           label = `เริ่มทำแบบทดสอบ: ${title} (รอบที่ ${attempt})`;
           badge = '<span class="learning-badge is-started">เริ่มทำ</span>';
