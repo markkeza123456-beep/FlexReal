@@ -97,6 +97,16 @@ $extension = strtolower(pathinfo((string) parse_url($relativePath, PHP_URL_PATH)
 $officeExtensions = ['doc', 'docx', 'odt', 'rtf', 'ppt', 'pptx', 'xls', 'xlsx'];
 $imageExtensions = ['avif', 'gif', 'jpeg', 'jpg', 'png', 'webp'];
 
+if (($_GET['raw'] ?? '') === '1') {
+    if ($extension !== 'pdf' || $file === null) lessonViewerError('ไฟล์ PDF นี้ไม่สามารถเปิดได้', 415);
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . (string) filesize($file));
+    header('Content-Disposition: inline; filename="' . rawurlencode(basename($file)) . '"');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, no-store');
+    readfile($file);
+    exit;
+}
 
 
 if (($_GET['preview'] ?? '') === 'pdf') {
@@ -121,7 +131,8 @@ try {
     $resumePage = max(0, (int) ($savedProgress['page_index'] ?? 0));
     $documentProgressPercent = min(100, max(0, (float) ($savedProgress['progress_percent'] ?? 0)));
 } catch (PDOException) {  }
-$documentProgressPayload = json_encode(['type' => 'lesson-document-progress', 'courseId' => $courseId, 'lessonIndex' => $position, 'lessonId' => (int) ($savedProgress['lesson_id'] ?? 0), 'resumePage' => $resumePage, 'documentProgressPercent' => $documentProgressPercent, 'documentUrl' => $relativePath], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+$documentUrl = $isRemote ? $relativePath : ($_SERVER['PHP_SELF'] . '?subject_id=' . rawurlencode($courseId) . '&lesson=' . $position . '&raw=1');
+$documentProgressPayload = json_encode(['type' => 'lesson-document-progress', 'courseId' => $courseId, 'lessonIndex' => $position, 'lessonId' => (int) ($savedProgress['lesson_id'] ?? 0), 'resumePage' => $resumePage, 'documentProgressPercent' => $documentProgressPercent, 'documentUrl' => $documentUrl], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>

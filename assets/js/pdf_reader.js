@@ -80,6 +80,7 @@ try {
   await renderPage();
 } catch (error) {
   console.error('PDF reader failed:', error);
-  pages.innerHTML = '<div class="notice">ไม่สามารถเปิดเอกสารได้ กรุณาลองใหม่อีกครั้ง</div>';
+  const detail = String(error?.message || 'ไม่ทราบสาเหตุ');
+  pages.innerHTML = `<div class="notice">เปิดเอกสารไม่สำเร็จ: ${detail.replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}</div>`;
   if (status) status.textContent = 'เปิดเอกสารไม่สำเร็จ';
 }
