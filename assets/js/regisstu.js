@@ -63,6 +63,15 @@
       element.querySelectorAll('input, select, textarea').forEach((input) => {
         input.disabled = !visible;
       });
+      if (!visible) {
+        element.classList.remove('has-error');
+        element.querySelectorAll('.has-error').forEach((field) => field.classList.remove('has-error'));
+        element.querySelectorAll('.error-msg').forEach((error) => { error.textContent = ''; });
+        element.querySelectorAll('[aria-invalid="true"]').forEach((input) => {
+          input.setAttribute('aria-invalid', 'false');
+          input.removeAttribute('aria-describedby');
+        });
+      }
     });
 
     allSections.forEach((id) => {
@@ -415,10 +424,13 @@
     }
 
     if (!valid) {
-      const firstError = document.querySelector('.has-error');
+      const visibleErrors = [...document.querySelectorAll('.has-error')]
+        .filter((field) => field.getClientRects().length > 0 && !field.querySelector(':disabled'));
+      const firstError = visibleErrors[0];
       firstError?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      firstError?.querySelector('input:not([type=hidden]), select, textarea')?.focus({ preventScroll: true });
-      showToast('กรุณาตรวจสอบช่องที่แจ้งเตือนก่อนสมัคร', 'error-toast');
+      firstError?.querySelector('input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')?.focus({ preventScroll: true });
+      const errorLabels = visibleErrors.map((field) => field.querySelector('.label')?.textContent.replace(/\s*\*\s*/g, '').trim()).filter(Boolean);
+      showToast(errorLabels.length ? `กรุณาตรวจสอบ: ${errorLabels.slice(0, 3).join(', ')}` : 'กรุณาตรวจสอบข้อมูลที่กรอกก่อนสมัคร', 'error-toast');
       return;
     }
 

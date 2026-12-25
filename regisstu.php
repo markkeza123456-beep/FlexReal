@@ -183,7 +183,7 @@ try {
   </div>
   <div class="toast" id="toast"></div>
   <script src="assets/js/thai-address.js?v=20261022-cascading-search"></script>
-  <script src="assets/js/regisstu.js?v=20261219-remove-parent-address"></script>
+  <script src="assets/js/regisstu.js?v=20261225-specific-registration-errors"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>
