@@ -45,10 +45,6 @@
     slider.style.width = activeTab.offsetWidth + 'px';
   }
 
-  const registrationAddress = document.getElementById('registration-address');
-  const addressAnchor = document.createComment('registration address');
-  registrationAddress?.before(addressAnchor);
-
   function switchRole(role) {
     tabs.forEach((tab) => {
       tab.classList.toggle('active', tab.dataset.role === role);
@@ -59,13 +55,6 @@
 
     if (roleActions[role]) {
       form.action = roleActions[role];
-    }
-
-    const addressSection = document.getElementById('registration-address');
-    if (role === 'parent' && addressSection) {
-      addressSection.remove();
-    } else if (role !== 'parent' && !addressSection && registrationAddress) {
-      addressAnchor.after(registrationAddress);
     }
 
     document.querySelectorAll('.role-field').forEach((element) => {
@@ -271,11 +260,6 @@
     ['relation', 'field-relation', 'relation-error'],
     ['email', 'field-email', 'email-error'],
     ['phone', 'field-phone', 'phone-error'],
-    ['house', 'field-house', 'house-error'],
-    ['tambon', 'field-tambon', 'tambon-error'],
-    ['amphoe', 'field-amphoe', 'amphoe-error'],
-    ['province', 'field-province', 'province-error'],
-    ['zipcode', 'field-zipcode', 'zipcode-error'],
     ['password', 'field-password', 'password-error'],
     ['confirm', 'field-confirm', 'confirm-error'],
     ['link_student_id', 'field-link-student-id', 'link-student-id-error'],
@@ -362,32 +346,6 @@
       valid = setError('field-phone', 'phone-error', 'เบอร์โทรต้องมี 10 หลัก') && valid;
     }
 
-
-    if (currentRole !== 'parent') {
-      if (!valueOf('house')) {
-        valid = setError('field-house', 'house-error', 'กรุณากรอกบ้านเลขที่') && valid;
-      }
-      if (!valueOf('tambon')) {
-        valid = setError('field-tambon', 'tambon-error', 'กรุณากรอกตำบล/แขวง') && valid;
-      }
-      if (!valueOf('amphoe')) {
-        valid = setError('field-amphoe', 'amphoe-error', 'กรุณากรอกอำเภอ/เขต') && valid;
-      }
-      if (!valueOf('province')) {
-        valid = setError('field-province', 'province-error', 'กรุณาเลือกจังหวัด') && valid;
-      }
-
-      if (valueOf('province') && valueOf('amphoe') && valueOf('tambon') && window.validateThaiAddress && !window.validateThaiAddress()) {
-        valid = setError('field-tambon', 'tambon-error', 'กรุณาเลือกตำบล อำเภอ และจังหวัดจากรายการที่สัมพันธ์กัน') && valid;
-      }
-
-      const zip = valueOf('zipcode').replace(/\D/g, '');
-      if (zip.length !== 5) {
-        valid = setError('field-zipcode', 'zipcode-error', 'รหัสไปรษณีย์ต้องมี 5 หลัก') && valid;
-      }
-
-
-    }
 
     if (currentRole === 'student' || currentRole === 'teacher') {
       if (fileInput) {
