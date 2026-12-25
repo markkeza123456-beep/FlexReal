@@ -680,6 +680,7 @@ function renderOverviewCourseTable() {
     const originalIndex = _overviewSubjects.indexOf(subject);
     const attempted = Number(subject.attempted_lessons) || 0;
     const total = Number(subject.lesson_count) || 0;
+    const progress = Math.max(0, Math.min(100, Number(subject.progress) || 0));
     const isRequired = ['required', 'compulsory'].includes(String(subject.subject_type || '').trim().toLowerCase());
     const subjectType = isRequired ? 'วิชาบังคับ' : 'วิชาเลือก';
     const subjectTypeClass = isRequired ? 'required' : 'elective';
@@ -687,7 +688,7 @@ function renderOverviewCourseTable() {
       <td>${String(originalIndex + 1).padStart(2, '0')}</td>
       <td><span class="overview-course-name">${escapeHtml(subject.subject_name)}</span><span class="overview-course-tag ${subjectTypeClass}">${subjectType}</span></td>
       <td>ทำแล้ว ${attempted}/${total} บท</td>
-      <td><button type="button" class="view-quiz-details-btn" data-go-grades><i class="ti ti-chart-bar" aria-hidden="true"></i> ดูผลการเรียน</button></td>
+      <td><button type="button" class="view-quiz-details-btn overview-result-btn" data-go-grades aria-label="ผลการเรียนภาพรวม ${escapeHtml(subject.subject_name)} ${progress}% กดเพื่อดูรายละเอียด"><i class="ti ti-chart-bar" aria-hidden="true"></i><strong>${progress}%</strong><span>ดูรายละเอียด</span></button></td>
     </tr>`;
   }).join('');
 }

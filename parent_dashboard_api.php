@@ -155,7 +155,7 @@ try {
                 'score_possible' => $scorePossible,
                 'lesson_count' => $lessonCount,
                 'attempted_lessons' => $attemptedLessons,
-                'progress' => $lessonCount > 0 ? round(($attemptedLessons / $lessonCount) * 100, 1) : 0,
+                'progress' => $lessonCount > 0 ? round(array_sum(array_column($lessons, 'progress')) / $lessonCount, 1) : 0,
                 'pending_essays' => array_sum(array_column($lessons, 'pending_essays')),
                 'passed_lessons' => $passedLessons,
                 'failed_lessons' => $failedLessons,
