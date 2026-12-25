@@ -180,7 +180,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
       <section class="card overview-courses-card" aria-labelledby="overviewCoursesTitle">
         <div class="overview-courses-heading">
           <h2 id="overviewCoursesTitle">ความคืบหน้าการเรียน</h2>
-          <label class="overview-course-search"><i class="ti ti-search" aria-hidden="true"></i><input id="overviewCourseSearch" type="search" placeholder="ค้นหาวิชาเรียน..." aria-label="ค้นหาวิชาเรียน"></label>
+          <label class="overview-course-search"><i class="ti ti-search" aria-hidden="true"></i><input id="overviewCourseSearch" name="overview-course-search" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ค้นหาวิชาเรียน..." aria-label="ค้นหาวิชาเรียน"></label>
         </div>
         <div class="overview-course-table-wrap">
           <table class="overview-course-table">
@@ -398,7 +398,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
   </div>
 </div>
 
-  <script src="assets/js/parent_dashboard.js?v=20261225-course-modal-v1"></script>
+  <script src="assets/js/parent_dashboard.js?v=20261225-course-modal-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

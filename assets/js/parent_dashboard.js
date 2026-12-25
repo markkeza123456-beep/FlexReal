@@ -917,7 +917,14 @@ document.addEventListener('DOMContentLoaded', () => {
       button.disabled = false;
     }
   });
-  document.getElementById('overviewCourseSearch')?.addEventListener('input', renderOverviewCourseTable);
+  const overviewCourseSearch = document.getElementById('overviewCourseSearch');
+  const clearOverviewCourseSearch = () => {
+    if (overviewCourseSearch) overviewCourseSearch.value = '';
+    renderOverviewCourseTable();
+  };
+  clearOverviewCourseSearch();
+  window.addEventListener('pageshow', () => window.setTimeout(clearOverviewCourseSearch, 50));
+  overviewCourseSearch?.addEventListener('input', renderOverviewCourseTable);
   document.getElementById('overviewCourseBody')?.addEventListener('click', event => {
     const button = event.target.closest('[data-course-id]');
     if (button) openQuizDetails(button);
