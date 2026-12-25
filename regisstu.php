@@ -182,8 +182,7 @@ try {
     <div class="back-row">มีบัญชีอยู่แล้ว? <a href="login.php" class="link">เข้าสู่ระบบ</a></div>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="assets/js/thai-address.js?v=20261022-cascading-search"></script>
-  <script src="assets/js/regisstu.js?v=20261225-specific-registration-errors"></script>
+  <script src="assets/js/regisstu.js?v=20261225-no-address-v1"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

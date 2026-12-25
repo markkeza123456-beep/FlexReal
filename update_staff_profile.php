@@ -21,11 +21,6 @@ $firstName = trim((string) ($_POST['first_name'] ?? ''));
 $lastName = trim((string) ($_POST['last_name'] ?? ''));
 $email = trim((string) ($_POST['email'] ?? ''));
 $phone = trim((string) ($_POST['phone'] ?? ''));
-$addressLine = trim((string) ($_POST['address_line'] ?? ''));
-$subdistrict = trim((string) ($_POST['subdistrict'] ?? ''));
-$district = trim((string) ($_POST['district'] ?? ''));
-$province = trim((string) ($_POST['province'] ?? ''));
-$postalCode = preg_replace('/\D+/', '', (string) ($_POST['postal_code'] ?? ''));
 $currentPassword = (string) ($_POST['pwd_current'] ?? '');
 $newPassword = (string) ($_POST['pwd_new'] ?? '');
 $confirmPassword = (string) ($_POST['pwd_confirm'] ?? '');
@@ -40,9 +35,6 @@ if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($e
     staffProfileResponse(['success' => false, 'message' => 'รูปแบบอีเมลไม่ถูกต้อง'], 422);
 }
 if ($newUserId !== $userId && !preg_match('/^[0-9]{13}$/', $newUserId)) staffProfileResponse(['success' => false, 'message' => 'เลขบัตรประจำตัวประชาชนใหม่ต้องมี 13 หลัก'], 422);
-if (mb_strlen($addressLine) > 255 || mb_strlen($subdistrict) > 150 || mb_strlen($district) > 150 || mb_strlen($province) > 150 || ($postalCode !== '' && strlen($postalCode) !== 5)) {
-    staffProfileResponse(['success' => false, 'message' => 'กรุณาตรวจสอบข้อมูลที่อยู่และรหัสไปรษณีย์'], 422);
-}
 if (mb_strlen($phone) > 30) staffProfileResponse(['success' => false, 'message' => 'เบอร์โทรศัพท์ยาวเกินไป'], 422);
 if ($newPassword !== '' && (mb_strlen($newPassword) < 6 || $currentPassword === '' || $newPassword !== $confirmPassword)) {
     staffProfileResponse(['success' => false, 'message' => 'กรุณาตรวจสอบรหัสผ่านปัจจุบัน รหัสผ่านใหม่ และการยืนยันรหัสผ่าน'], 422);
@@ -107,21 +99,6 @@ try {
         $check = $conn->prepare('SELECT 1 FROM public.staff WHERE user_id = :id');
         $check->execute([':id' => $userId]);
         if (!$check->fetchColumn()) throw new RuntimeException('ไม่พบข้อมูลเจ้าหน้าที่');
-    }
-    if ($sessionRole !== 'director') {
-        $addressCheck = $conn->prepare('SELECT address_id FROM public.user_addresses WHERE user_id = :id ORDER BY is_primary DESC, address_id ASC LIMIT 1 FOR UPDATE');
-        $addressCheck->execute([':id' => $userId]);
-        $addressId = $addressCheck->fetchColumn();
-        $addressParams = [':line' => $addressLine !== '' ? $addressLine : null, ':subdistrict' => $subdistrict !== '' ? $subdistrict : null,
-            ':district' => $district !== '' ? $district : null, ':province' => $province !== '' ? $province : null,
-            ':postal_code' => $postalCode !== '' ? $postalCode : null];
-        if ($addressId) {
-            $addressParams[':id'] = $addressId;
-            $conn->prepare('UPDATE public.user_addresses SET address_line = :line, subdistrict = :subdistrict, district = :district, province = :province, postal_code = :postal_code, updated_at = NOW() WHERE address_id = :id')->execute($addressParams);
-        } else {
-            $addressParams[':user_id'] = $userId;
-            $conn->prepare('INSERT INTO public.user_addresses (user_id, address_line, subdistrict, district, province, postal_code, is_primary) VALUES (:user_id, :line, :subdistrict, :district, :province, :postal_code, TRUE)')->execute($addressParams);
-        }
     }
     $conn->prepare('UPDATE public.users SET updated_by = :updated_by, updated_at = NOW() WHERE user_id = :id')
         ->execute([':updated_by' => $userId, ':id' => $userId]);

@@ -12,7 +12,6 @@ $displayRole    = 'เจ้าหน้าที่';
 $avatarInitials = 'ST';
 $staffAvatarUrl = '';
 $staffProfile = [];
-$staffAddress = [];
 $profileFirstName = '';
 $profileLastName = '';
 try {
@@ -26,9 +25,6 @@ try {
     $profileLastName = trim((string) ($staffProfile['last_name'] ?? ''));
     $profileName = trim((string) ($staffProfile['first_name'] ?? '') . ' ' . (string) ($staffProfile['last_name'] ?? ''));
     if ($profileName !== '') $displayName = $profileName;
-    $addressStmt = $conn->prepare('SELECT address_line, subdistrict, district, province, postal_code FROM public.user_addresses WHERE user_id = :id ORDER BY is_primary DESC, address_id ASC LIMIT 1');
-    $addressStmt->execute([':id' => (string) $_SESSION['user_id']]);
-    $staffAddress = $addressStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 } catch (Throwable $error) {
     error_log('Staff avatar lookup failed: ' . $error->getMessage());
 }
@@ -812,15 +808,7 @@ if ($displayName !== '') {
             </div>
             <div class="form-grid-2">
               <label class="form-field"><span class="form-label">เบอร์โทรศัพท์</span><input class="staff-profile-input" name="phone" type="tel" maxlength="30" value="<?= htmlspecialchars((string) ($staffProfile['phone'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" <?= $profileCanEditContact ? '' : 'readonly' ?>></label>
-              <label class="form-field"><span class="form-label">บ้านเลขที่ / ถนน</span><input class="staff-profile-input" name="address_line" maxlength="255" value="<?= htmlspecialchars((string) ($staffAddress['address_line'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" <?= $profileCanEditContact ? '' : 'readonly' ?>></label>
-            </div>
-            <div class="form-grid-2">
-              <label class="form-field"><span class="form-label">ตำบล / แขวง</span><input class="staff-profile-input" name="subdistrict" maxlength="150" value="<?= htmlspecialchars((string) ($staffAddress['subdistrict'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" <?= $profileCanEditContact ? '' : 'readonly' ?>></label>
-              <label class="form-field"><span class="form-label">อำเภอ / เขต</span><input class="staff-profile-input" name="district" maxlength="150" value="<?= htmlspecialchars((string) ($staffAddress['district'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" <?= $profileCanEditContact ? '' : 'readonly' ?>></label>
-            </div>
-            <div class="form-grid-2">
-              <label class="form-field"><span class="form-label">จังหวัด</span><input class="staff-profile-input" name="province" maxlength="150" value="<?= htmlspecialchars((string) ($staffAddress['province'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" <?= $profileCanEditContact ? '' : 'readonly' ?>></label>
-              <label class="form-field"><span class="form-label">รหัสไปรษณีย์</span><input class="staff-profile-input" name="postal_code" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" value="<?= htmlspecialchars((string) ($staffAddress['postal_code'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" <?= $profileCanEditContact ? '' : 'readonly' ?>></label>
+              <span aria-hidden="true"></span>
             </div>
             <div class="staff-profile-message" id="staffProfileMessage" role="status" aria-live="polite"></div>
             <div class="staff-profile-actions"><button type="submit" class="btn-primary" id="saveStaffProfileBtn"><span class="btn-text">บันทึกข้อมูล</span></button></div>

@@ -30,11 +30,6 @@ function validateRegistrationPayload(PDO $conn, array $post): array
     $phone = preg_replace('/\D+/', '', (string) ($post['phone'] ?? ''));
     $level = trim((string) ($post['level'] ?? ''));
     $studentId = str_replace(['-', ' ', "\t", "\r", "\n"], '', trim((string) ($post['link_student_id'] ?? '')));
-    $address = trim((string) ($post['house'] ?? ''));
-    $subdistrict = trim((string) ($post['tambon'] ?? ''));
-    $district = trim((string) ($post['amphoe'] ?? ''));
-    $province = trim((string) ($post['province'] ?? ''));
-    $postalCode = preg_replace('/\D+/', '', (string) ($post['zipcode'] ?? ''));
     $studentPin = trim((string) ($post['student_pin'] ?? ''));
     $linkedStudentPin = trim((string) ($post['link_student_pin'] ?? ''));
 
@@ -43,11 +38,7 @@ function validateRegistrationPayload(PDO $conn, array $post): array
     if (!isValidThaiCitizenId($userId)) throw new RuntimeException('เลขบัตรประชาชนไม่ผ่านการตรวจสอบ กรุณาตรวจเลขบนบัตรอีกครั้ง');
     if ($fullName === '') throw new RuntimeException('กรุณากรอกชื่อและนามสกุล');
     if (!isValidRegistrationEmail($email)) throw new RuntimeException('กรุณากรอกอีเมลที่ถูกต้องเพื่อรับ OTP');
-    if ($role === 'parent') {
-        $address = $subdistrict = $district = $province = $postalCode = '';
-    }
     if (strlen($phone) !== 10) throw new RuntimeException('เบอร์โทรศัพท์ต้องมี 10 หลัก');
-    if ($role !== 'parent' && ($address === '' || $subdistrict === '' || $district === '' || $province === '' || strlen($postalCode) !== 5)) throw new RuntimeException('กรุณากรอกที่อยู่และรหัสไปรษณีย์ให้ครบถ้วน');
     if (!preg_match('/^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,15}$/', $password)) throw new RuntimeException('รหัสผ่านต้องมีตัวอักษรภาษาอังกฤษและตัวเลข 8-15 ตัว');
     if ($password !== (string) ($post['confirm'] ?? '')) throw new RuntimeException('รหัสผ่านไม่ตรงกัน');
     if ($role === 'student' && $level === '') throw new RuntimeException('กรุณาเลือกระดับชั้น');
@@ -91,11 +82,6 @@ function validateRegistrationPayload(PDO $conn, array $post): array
         'student_pin_hash' => $role === 'student' ? password_hash($studentPin, PASSWORD_DEFAULT) : null,
         'link_student_id' => $studentId,
         'link_student_pin' => $linkedStudentPin,
-        'house' => $address,
-        'tambon' => $subdistrict,
-        'amphoe' => $district,
-        'province' => $province,
-        'zipcode' => $postalCode,
     ];
 }
 
@@ -134,10 +120,6 @@ function createRegisteredUser(PDO $conn, array $data): void
             }
         }
 
-        if ($data['role'] !== 'parent') {
-            $conn->prepare('INSERT INTO public.user_addresses (user_id, address_line, subdistrict, district, province, postal_code) VALUES (:id, :line, :subdistrict, :district, :province, :postal_code)')
-                ->execute([':id' => $data['user_id'], ':line' => $data['house'], ':subdistrict' => $data['tambon'], ':district' => $data['amphoe'], ':province' => $data['province'], ':postal_code' => $data['zipcode']]);
-        }
         $conn->commit();
     } catch (Throwable $error) {
         if ($conn->inTransaction()) $conn->rollBack();

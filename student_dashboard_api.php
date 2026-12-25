@@ -71,11 +71,7 @@ try {
     $studentStmt = $conn->prepare(
         'SELECT s.user_id, s.full_name, s.email, s.phone, s.avatar_url,
                 COALESCE(NULLIF(TRIM(student_level), \'\'), \'-\') AS class_name
-                , COALESCE(a.address_line, \'\') AS address_line, COALESCE(a.subdistrict, \'\') AS subdistrict,
-                  COALESCE(a.district, \'\') AS district, COALESCE(a.province, \'\') AS province,
-                  COALESCE(a.postal_code, \'\') AS postal_code
          FROM public.students s
-         LEFT JOIN LATERAL (SELECT address_line, subdistrict, district, province, postal_code FROM public.user_addresses WHERE user_id = s.user_id ORDER BY is_primary DESC, address_id ASC LIMIT 1) a ON TRUE
          WHERE s.user_id = :student_id
          LIMIT 1'
     );
@@ -368,11 +364,6 @@ try {
             'phone' => (string) ($student['phone'] ?? ''),
             'class_name' => (string) ($student['class_name'] ?? '-'),
             'avatar_url' => (string) ($student['avatar_url'] ?? ''),
-            'address_line' => (string) ($student['address_line'] ?? ''),
-            'subdistrict' => (string) ($student['subdistrict'] ?? ''),
-            'district' => (string) ($student['district'] ?? ''),
-            'province' => (string) ($student['province'] ?? ''),
-            'postal_code' => (string) ($student['postal_code'] ?? ''),
         ],
         'stats' => [
             'course_count' => $courseCount,

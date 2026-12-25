@@ -47,7 +47,7 @@ try {
     }
 
     if ($name !== '') {
-        // Teachers may edit their name and password; contact and address values are intentionally ignored.
+        // Teachers may edit their name and password; contact values are intentionally ignored.
         $stmt = $conn->prepare("UPDATE public.teachers SET full_name = :name, updated_at = NOW() WHERE user_id = :uid");
         $stmt->execute(['name' => $name, 'uid' => $user_id]);
         $conn->prepare('UPDATE public.users SET updated_by = :updated_by, updated_at = NOW() WHERE user_id = :uid')

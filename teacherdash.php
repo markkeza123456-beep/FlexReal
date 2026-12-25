@@ -73,11 +73,8 @@ try {
 } catch (Exception $e) { $avatar_url = ''; }
 
 
-$teacherStmt = $conn->prepare("SELECT t.user_id, t.full_name, t.email, t.phone,
-    COALESCE(a.address_line, '') AS address_line, COALESCE(a.subdistrict, '') AS subdistrict,
-    COALESCE(a.district, '') AS district, COALESCE(a.province, '') AS province, COALESCE(a.postal_code, '') AS postal_code
-    FROM public.teachers t LEFT JOIN LATERAL (SELECT address_line, subdistrict, district, province, postal_code FROM public.user_addresses WHERE user_id = t.user_id ORDER BY is_primary DESC, address_id ASC LIMIT 1) a ON TRUE
-    WHERE t.user_id = :teacher_id LIMIT 1");
+$teacherStmt = $conn->prepare("SELECT t.user_id, t.full_name, t.email, t.phone
+    FROM public.teachers t WHERE t.user_id = :teacher_id LIMIT 1");
 $teacherStmt->execute([':teacher_id' => $teacherId]);
 $teacherRow = $teacherStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 $teacherName = trim((string) ($teacherRow['full_name'] ?? $_SESSION['name'] ?? $teacherId));
@@ -1080,15 +1077,6 @@ $stats = [
                     </div>
                     <div class="profile-settings-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
                         <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:500;">เบอร์โทรศัพท์<input class="form-input profile-readonly" type="tel" value="<?= h($teacherRow['phone'] ?? '') ?>" <?= $profileContactReadonly ?>></label>
-                        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:500;">บ้านเลขที่ / ถนน<input class="form-input profile-readonly" value="<?= h($teacherRow['address_line'] ?? '') ?>" <?= $profileContactReadonly ?>></label>
-                    </div>
-                    <div class="profile-settings-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-                        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:500;">ตำบล / แขวง<input class="form-input profile-readonly" value="<?= h($teacherRow['subdistrict'] ?? '') ?>" <?= $profileContactReadonly ?>></label>
-                        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:500;">อำเภอ / เขต<input class="form-input profile-readonly" value="<?= h($teacherRow['district'] ?? '') ?>" <?= $profileContactReadonly ?>></label>
-                    </div>
-                    <div class="profile-settings-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-                        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:500;">จังหวัด<input class="form-input profile-readonly" value="<?= h($teacherRow['province'] ?? '') ?>" <?= $profileContactReadonly ?>></label>
-                        <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);font-weight:500;">รหัสไปรษณีย์<input class="form-input profile-readonly" value="<?= h($teacherRow['postal_code'] ?? '') ?>" <?= $profileContactReadonly ?>></label>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:6px;">
                         <label style="font-size:12px;color:var(--text-muted);font-weight:500;">วิชาที่สอน</label>

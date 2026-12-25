@@ -46,7 +46,7 @@ try {
         $stmt->execute([':hash' => password_hash($newPassword, PASSWORD_DEFAULT), ':id' => $userId]);
     }
 
-    // Non-staff users may update name and password only; contact and address changes are ignored.
+    // Parent accounts may update name and password only.
     $stmt = $conn->prepare('UPDATE public.parents SET full_name = :name, updated_at = NOW() WHERE user_id = :id');
     $stmt->execute([':name' => $name, ':id' => $userId]);
     if ($stmt->rowCount() === 0) {

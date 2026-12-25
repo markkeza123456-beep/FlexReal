@@ -21,7 +21,10 @@ function loadParent() {
   try {
     const key = parentProfileKey();
     const s = key ? localStorage.getItem(key) : null;
-    return s ? Object.assign({}, mockParent, JSON.parse(s)) : { ...mockParent };
+    const profile = s ? Object.assign({}, mockParent, JSON.parse(s)) : { ...mockParent };
+    ['address_line', 'subdistrict', 'district', 'province', 'postal_code'].forEach(field => delete profile[field]);
+    if (key && s) localStorage.setItem(key, JSON.stringify(profile));
+    return profile;
   } catch { return { ...mockParent }; }
 }
 
@@ -60,11 +63,6 @@ function applyParentProfile(p) {
   if (fn('profileNationalId')) fn('profileNationalId').value = p.parents_id || '';
   if (fn('profileEmail'))   fn('profileEmail').value       = p.email || '';
   if (fn('profilePhone'))   fn('profilePhone').value       = p.phone || '';
-  if (fn('profileAddressLine')) fn('profileAddressLine').value = p.address_line || '';
-  if (fn('profileSubdistrict')) fn('profileSubdistrict').value = p.subdistrict || '';
-  if (fn('profileDistrict')) fn('profileDistrict').value = p.district || '';
-  if (fn('profileProvince')) fn('profileProvince').value = p.province || '';
-  if (fn('profilePostalCode')) fn('profilePostalCode').value = p.postal_code || '';
 
 
   const avatarImg     = fn('avatarImg');
@@ -524,11 +522,6 @@ async function loadDashboardData() {
       p.parents_id = _parentData.parents_id || '';
       p.email = _parentData.email || '';
       p.phone = _parentData.phone || '';
-      p.address_line = _parentData.address_line || '';
-      p.subdistrict = _parentData.subdistrict || '';
-      p.district = _parentData.district || '';
-      p.province = _parentData.province || '';
-      p.postal_code = _parentData.postal_code || '';
       p.avatarInitials = p.name.slice(0, 2);
       p.avatar_url = _parentData.avatar_url || '';
       saveParent(p);

@@ -8,15 +8,8 @@ if (strtolower((string) ($_SESSION['role'] ?? '')) !== 'director' || empty($_SES
 
 require_once __DIR__ . '/config/db.php';
 $userId = (string) $_SESSION['user_id'];
-$profileQuery = $conn->prepare('SELECT s.first_name, s.last_name, s.email, s.phone, s.avatar_url,
-    a.address_line, a.subdistrict, a.district, a.province, a.postal_code
-    FROM public.staff s
-    LEFT JOIN LATERAL (
-      SELECT address_line, subdistrict, district, province, postal_code
-      FROM public.user_addresses WHERE user_id = s.user_id
-      ORDER BY is_primary DESC, address_id ASC LIMIT 1
-    ) a ON TRUE
-    WHERE s.user_id = :user_id LIMIT 1');
+$profileQuery = $conn->prepare('SELECT s.first_name, s.last_name, s.email, s.phone, s.avatar_url
+    FROM public.staff s WHERE s.user_id = :user_id LIMIT 1');
 $profileQuery->execute([':user_id' => $userId]);
 $profile = $profileQuery->fetch(PDO::FETCH_ASSOC) ?: [];
 $firstName = (string) ($profile['first_name'] ?? '');
@@ -188,7 +181,7 @@ $initial = mb_substr(trim($firstName . ' ' . $lastName) ?: 'ผ', 0, 1, 'UTF-8')
       }
       const profileData = new FormData(document.getElementById('directorProfileForm'));
       data.set('user_id', <?= json_encode($userId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
-      ['first_name', 'last_name', 'email', 'phone', 'address_line', 'subdistrict', 'district', 'province', 'postal_code'].forEach((field) => {
+      ['first_name', 'last_name', 'email', 'phone'].forEach((field) => {
         data.set(field, profileData.get(field) || '');
       });
       button.disabled = true;

@@ -190,7 +190,6 @@ function deleteMemberRecord(PDO $conn, string $memberId, string $actorId): void
         deleteRowsIfTableExists($conn, 'staff', 'user_id = :id', [':id' => $memberId]);
         $profileTable = ['student' => 'students', 'teacher' => 'teachers', 'parent' => 'parents'][$role] ?? null;
         if ($profileTable !== null) deleteRowsIfTableExists($conn, $profileTable, 'user_id = :id', [':id' => $memberId]);
-        deleteRowsIfTableExists($conn, 'user_addresses', 'user_id = :id', [':id' => $memberId]);
         deleteRowsIfTableExists($conn, 'site_visits', 'user_id = :id', [':id' => $memberId]);
         deleteRowsIfTableExists($conn, 'password_reset_tokens', 'user_id = :id', [':id' => $memberId]);
         $conn->prepare('DELETE FROM public.users WHERE user_id = :id')->execute([':id' => $memberId]);

@@ -393,11 +393,6 @@ function updateProfile(student) {
     setValue('profileNationalId', student.national_id || student.id || '');
     setValue('profileEmail', student.email || '');
     setValue('profilePhone', student.phone || '');
-    setValue('profileAddressLine', student.address_line || '');
-    setValue('profileSubdistrict', student.subdistrict || '');
-    setValue('profileDistrict', student.district || '');
-    setValue('profileProvince', student.province || '');
-    setValue('profilePostalCode', student.postal_code || '');
     setValue('profileClass', className);
     setText('sidebarRole', 'นักเรียน - ' + className);
     setText('profileRole', 'นักเรียน · ' + className);

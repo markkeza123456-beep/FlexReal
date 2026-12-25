@@ -159,12 +159,6 @@
 
 
 
-  function bindDigitsOnly(input, maxLength) {
-    input?.addEventListener('input', () => {
-      input.value = input.value.replace(/\D/g, '').slice(0, maxLength);
-    });
-  }
-
   function bindIdCardFormat(input) {
     input?.addEventListener('input', () => {
       const digits = input.value.replace(/\D/g, '');
@@ -196,7 +190,6 @@
   bindIdCardFormat(document.getElementById('idcard'));
   bindPhoneFormat(document.getElementById('phone'));
   bindIdCardFormat(document.getElementById('link_student_id'));
-  bindDigitsOnly(document.getElementById('zipcode'), 5);
 
 
 
