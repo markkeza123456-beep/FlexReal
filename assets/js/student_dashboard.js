@@ -76,10 +76,11 @@ function renderLessonBreakdown(course) {
         const description = isTransferred
             ? 'ผ่านจากการเทียบโอนหน่วยกิต'
             : lesson.has_attempt ? 'ทำแบบทดสอบแล้ว' : progress > 0 ? 'กำลังเรียน' : 'ยังไม่เริ่มเรียน';
-        const statusClassName = lesson.quiz_status === 'pending_review'
+        const statusClassName = !lesson.has_attempt && !isTransferred ? 'none' : lesson.quiz_status === 'pending_review'
             ? (lesson.objective_passed ? 'passed' : 'pending')
             : (isTransferred || lesson.quiz_status === 'passed') ? 'passed' : 'failed';
-        const statusLabelText = lesson.quiz_status === 'pending_review' && lesson.objective_passed ? 'ปรนัยผ่าน · รอข้อเขียน'
+        const statusLabelText = !lesson.has_attempt && !isTransferred ? 'ยังไม่มีผล'
+            : lesson.quiz_status === 'pending_review' && lesson.objective_passed ? 'ปรนัยผ่าน · รอข้อเขียน'
             : statusClassName === 'pending' ? 'รอตรวจ'
             : statusClassName === 'passed' ? 'ผ่าน' : 'ยังไม่ผ่าน';
         const lessonUrl = `index.php?subject_id=${encodeURIComponent(course.subject_id)}#lesson-${Number(lesson.position)}`;
@@ -157,6 +158,7 @@ function formatReportDate(value) {
 
 function reportQuizStatus(lesson) {
     if (lesson.is_transferred) return '<span class="report-status passed">เทียบโอน</span>';
+    if (!lesson.has_attempt) return '<span class="report-status none">ยังไม่มีผล</span>';
     if (lesson.quiz_status === 'pending_review') return lesson.objective_passed
         ? '<span class="report-status passed">ปรนัยผ่าน · ข้อเขียนรอตรวจ</span>'
         : '<span class="report-status pending">รอตรวจข้อเขียน</span>';
@@ -245,20 +247,19 @@ function renderReports(courses) {
     });
     lessonBody.innerHTML = lessonVisibleCourses.map((course) => {
         const courseLessons = lessonRowsByCourse.get(String(course.subject_id)) || [];
-        if (!courseLessons.length) {
-            if (!course.is_transferred) return '';
-            const courseName = escapeHtml(course.name);
-            const courseCode = escapeHtml(course.code || course.subject_id);
-            return `<tr><td class="report-course-group"><strong>${courseName}</strong><small>รหัสวิชา ${courseCode}</small></td><td class="report-lesson-cell"><strong class="report-lesson-title">เทียบโอนทั้งรายวิชา</strong></td><td colspan="3" class="report-transfer-cell"><span class="report-transfer-badge">TR (ผ่านการเทียบโอน)</span></td><td class="report-center">${reportQuizStatus({ is_transferred: true })}</td><td>—</td></tr>`;
-        }
-        return courseLessons.map((lesson, lessonIndex) => {
-            const courseCell = lessonIndex === 0
-                ? `<td class="report-course-group" rowspan="${courseLessons.length}"><strong>${escapeHtml(lesson.course_name)}</strong><small>รหัสวิชา ${escapeHtml(lesson.course_code || lesson.course_id)}</small></td>`
-                : '';
+        if (!courseLessons.length && !course.is_transferred) return '';
+        const courseName = escapeHtml(course.name);
+        const courseCode = escapeHtml(course.code || course.subject_id);
+        const completedLessons = courseLessons.filter((lesson) => lesson.has_attempt || lesson.is_transferred).length;
+        const courseProgress = course.is_enrolled ? `${fmt(course.progress)}%` : 'ยังไม่ได้ลงทะเบียน';
+        const courseMeta = course.is_transferred && !courseLessons.length
+            ? 'เทียบโอนทั้งรายวิชา'
+            : `${completedLessons} / ${courseLessons.length} บทมีผล · ความคืบหน้า ${courseProgress}`;
+        const lessonTableRows = courseLessons.map((lesson) => {
             const lessonTitle = String(lesson.title || '').trim();
-            const lessonCell = `<td class="report-lesson-cell"><strong class="report-lesson-title">บทที่ ${Number(lesson.position)}</strong>${lessonTitle ? `<small class="report-lesson-subtitle">${escapeHtml(lessonTitle)}</small>` : ''}</td>`;
+            const lessonCell = `<strong class="report-lesson-title">บทที่ ${Number(lesson.position)}</strong>${lessonTitle ? `<small class="report-lesson-subtitle">${escapeHtml(lessonTitle)}</small>` : ''}`;
             if (lesson.is_transferred) {
-                return `<tr>${courseCell}${lessonCell}<td colspan="3" class="report-transfer-cell"><span class="report-transfer-badge">TR (ผ่านการเทียบโอน)</span></td><td class="report-center">${reportQuizStatus(lesson)}</td><td>—</td></tr>`;
+                return `<tr><td>${lessonCell}</td><td colspan="3" class="report-transfer-cell"><span class="report-transfer-badge">เทียบโอน (TR)</span></td><td class="report-center">${reportQuizStatus(lesson)}</td><td>—</td></tr>`;
             }
             const objective = Number(lesson.objective_score_total) > 0
                 ? `${fmt(lesson.objective_score_earned)}/${fmt(lesson.objective_score_total)}`
@@ -273,9 +274,13 @@ function renderReports(courses) {
                     ? `${fmt(lesson.objective_score_earned)}/${fmt(lesson.objective_score_total)} + ข้อเขียนรอตรวจ`
                     : `${fmt(lesson.score_earned)}/${fmt(lesson.score_total)}`
                 : '—';
-            return `<tr>${courseCell}${lessonCell}<td class="report-center">${objective}</td><td class="report-center">${essay}</td><td class="report-center">${total}</td><td class="report-center">${reportQuizStatus(lesson)}</td><td>${renderSavedQuizReview(lesson)}</td></tr>`;
+            return `<tr><td>${lessonCell}</td><td class="report-center">${objective}</td><td class="report-center">${essay}</td><td class="report-center">${total}</td><td class="report-center">${reportQuizStatus(lesson)}</td><td>${renderSavedQuizReview(lesson)}</td></tr>`;
         }).join('');
-    }).join('') || `<tr><td colspan="7" class="report-empty">${lessonQuery ? 'ไม่พบวิชาหรือบทเรียนที่ตรงกับคำค้นหา' : 'ยังไม่มีข้อมูลบทเรียน'}</td></tr>`;
+        const bodyContent = courseLessons.length
+            ? `<div class="table-responsive"><table class="data-table report-table lesson-report-table"><thead><tr><th>บทเรียน</th><th class="report-center">คะแนนปรนัย</th><th class="report-center">คะแนนข้อเขียน</th><th class="report-center">คะแนนรวม</th><th class="report-center">สถานะ</th><th>เฉลย</th></tr></thead><tbody>${lessonTableRows}</tbody></table></div>`
+            : `<p class="report-transferred-note">เทียบโอนผ่านแล้ว ไม่ต้องทำแบบทดสอบรายบท</p>`;
+        return `<details class="report-course-accordion" ${lessonVisibleCourses.length === 1 ? 'open' : ''}><summary><span class="report-course-summary-main"><strong>${courseName}</strong><small>รหัสวิชา ${courseCode}</small></span><span class="report-course-summary-meta">${courseMeta}</span><span class="report-course-chevron" aria-hidden="true"></span></summary><div class="report-course-accordion-body">${bodyContent}</div></details>`;
+    }).join('') || `<div class="report-empty">${lessonQuery ? 'ไม่พบวิชาหรือบทเรียนที่ตรงกับคำค้นหา' : 'ยังไม่มีข้อมูลบทเรียน'}</div>`;
     const countLabel = document.getElementById('reportLessonCount');
     const visibleLessonCount = lessonVisibleCourses.reduce((sum, course) => {
         const courseRows = lessonRowsByCourse.get(String(course.subject_id)) || [];

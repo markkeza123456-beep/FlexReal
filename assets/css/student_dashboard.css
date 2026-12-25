@@ -326,15 +326,6 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
 
 .report-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; margin-bottom:1.5rem; }
 .report-stat-heading { display:block; margin:0 0 8px; color:var(--text-main); font-size:13px; font-weight:600; line-height:1.4; }
-.report-guide { display:grid; grid-template-columns:minmax(190px,.8fr) minmax(0,2fr); gap:18px; align-items:center; margin:0 0 18px; padding:16px 18px; border:1px solid var(--brand-200); border-radius:14px; background:linear-gradient(120deg,#f7faff,#fff); }
-.report-guide-heading { display:flex; align-items:flex-start; gap:11px; }
-.report-guide-heading > span { display:grid; flex:0 0 26px; width:26px; height:26px; place-items:center; border-radius:50%; background:#e8f1ff; color:#315f98; font-weight:700; }
-.report-guide-heading h2 { margin:0 0 4px; color:var(--text-main); font-size:14px; }
-.report-guide-heading p,.report-guide-grid p { margin:0; color:var(--text-muted); font-size:12px; line-height:1.55; }
-.report-filter-note { margin-top:4px; color:var(--text-muted); font-size:12px; }
-.report-guide-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-.report-guide-grid p { padding-left:12px; border-left:2px solid var(--brand-200); }
-.report-guide-grid strong { display:block; margin-bottom:3px; color:var(--text-main); font-size:12px; }
 .report-section-help { margin:4px 0 0; color:var(--text-muted); font-size:12px; font-weight:400; white-space:normal; }
 .report-lesson-header { align-items:flex-end; flex-wrap:wrap; gap:12px; }
 .report-lesson-tools { display:flex; align-items:center; gap:10px; }
@@ -528,17 +519,28 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
 .report-card .card-header { margin-bottom:10px; }
 .report-table { min-width:720px; }
 .course-report-table { min-width:720px; }
-.lesson-report-table { width:100%; min-width:1040px; table-layout:fixed; }
-.lesson-report-table th:nth-child(2), .lesson-report-table td:nth-child(2),
-.lesson-report-table th:nth-child(3), .lesson-report-table td:nth-child(3) { width:auto; padding-left:12px; padding-right:12px; }
+.lesson-report-table { width:100%; min-width:780px; table-layout:fixed; }
 .report-table th { padding:10px 12px; }
 .report-table td { padding:12px; vertical-align:top; }
 .report-table td strong, .report-table td small { display:block; }
 .report-table td small { margin-top:3px; color:var(--text-muted); font-size:11px; white-space:normal; }
-.lesson-report-table .report-course-group { padding:16px; overflow-wrap:anywhere; }
-.lesson-report-table .report-lesson-cell { vertical-align:middle; overflow-wrap:anywhere; }
 .lesson-report-table .report-lesson-title { color:var(--text); font-size:13px; font-weight:600; line-height:1.4; }
 .lesson-report-table .report-lesson-subtitle { margin-top:5px; color:var(--text-muted); font-size:11px; font-weight:400; line-height:1.45; }
+.report-course-groups { display:grid; gap:10px; }
+.report-course-accordion { overflow:hidden; border:1px solid var(--border); border-radius:12px; background:var(--bg2); }
+.report-course-accordion > summary { display:flex; align-items:center; gap:16px; min-height:66px; padding:12px 16px; cursor:pointer; list-style:none; }
+.report-course-accordion > summary::-webkit-details-marker { display:none; }
+.report-course-accordion > summary:hover { background:var(--bg3); }
+.report-course-summary-main { display:grid; flex:0 1 250px; gap:3px; min-width:150px; }
+.report-course-summary-main strong { color:var(--text-main); font-size:14px; }
+.report-course-summary-main small { color:var(--text-muted); font-size:11px; }
+.report-course-summary-meta { flex:1; color:var(--text-muted); font-size:12px; }
+.report-course-chevron { width:10px; height:10px; flex:0 0 10px; margin-right:4px; border-right:2px solid #6c7f98; border-bottom:2px solid #6c7f98; transform:rotate(45deg) translateY(-3px); transition:transform .16s; }
+.report-course-accordion[open] > summary { border-bottom:1px solid var(--border); background:#f7faff; }
+.report-course-accordion[open] .report-course-chevron { transform:rotate(225deg) translate(-2px,-1px); }
+.report-course-accordion-body { padding:0 12px 12px; }
+.report-course-accordion-body .table-responsive { margin:0; }
+.report-transferred-note { margin:12px 4px 0; color:var(--text-muted); font-size:13px; }
 .report-status { display:inline-flex; padding:3px 9px; border-radius:999px; background:var(--bg3); color:var(--text-dim); font-size:11px; white-space:nowrap; }
 .report-status.pending { color:var(--brand-700); background:rgba(var(--brand-400-rgb),.14); }
 .report-status.passed { color:#047857; background:rgba(16,185,129,.12); }
@@ -564,7 +566,6 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
     .user-profile { width:100%; border-top:1px solid var(--border); }
     .main-content { margin:0; padding:20px 16px 36px; }
     .content-section { gap:18px; }
-    .report-guide { grid-template-columns:1fr; gap:12px; }
 }
 @media (max-width:480px) {
     .stats-grid,.report-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
@@ -573,8 +574,11 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
     .main-content { padding:16px 12px 28px; }
     .report-lesson-tools { width:100%; }
     .report-lesson-tools input { flex:1; min-width:0; }
-    .report-guide-grid { grid-template-columns:1fr; gap:8px; }
     .content-card { padding:14px; }
+    .report-course-accordion > summary { align-items:flex-start; flex-wrap:wrap; gap:5px 10px; padding:12px; }
+    .report-course-summary-main { flex-basis:calc(100% - 24px); }
+    .report-course-summary-meta { flex:1 1 auto; padding-left:24px; }
+    .report-course-chevron { margin-left:auto; }
     .header { align-items:flex-start; }
     .card-header { align-items:flex-start; flex-direction:column; }
     #courseSearch { width:100%; }
@@ -589,6 +593,8 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
     .sidebar, .report-actions, .btn-submit { display:none!important; }
     .main-content { height:auto!important; margin:0!important; padding:0!important; overflow:visible!important; }
     .report-card, .report-summary .stat-card { break-inside:avoid; box-shadow:none!important; }
+    .report-course-accordion { break-inside:avoid; }
+    .report-course-accordion:not([open]) > .report-course-accordion-body { display:block!important; }
     .report-table { min-width:0; font-size:10px; }
     .table-responsive { overflow:visible!important; }
     .report-table th, .report-table td { padding:5px!important; }
