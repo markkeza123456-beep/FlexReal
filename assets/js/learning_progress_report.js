@@ -49,9 +49,7 @@
           label = `ส่งแบบทดสอบ: ${title} (รอบที่ ${attempt}) — คะแนน ${Number(activity.score || 0)}/${Number(activity.total_score || 0)} (${resultLabel})`;
           badge = passed ? '<span class="learning-badge is-passed">ผ่าน</span>' : pending ? '<span class="learning-badge is-started">รอตรวจ</span>' : `<span class="learning-badge is-failed">ไม่ผ่าน${retry}</span>`;
         }
-        const destination = studentView && activity.course_id && activity.lesson_position
-          ? `<a class="learning-open-lesson" href="index.php?subject_id=${encodeURIComponent(activity.course_id)}#lesson-${Number(activity.lesson_position)}">เปิดบท <span aria-hidden="true">→</span></a>` : '';
-        const entry = `<div class="learning-timeline-cell">${student}<time datetime="${esc(activity.occurred_at)}">${esc(time)}</time><span class="learning-timeline-text">${esc(label)}</span>${badge}${destination}</div>`;
+        const entry = `<div class="learning-timeline-cell">${student}<time datetime="${esc(activity.occurred_at)}">${esc(time)}</time><span class="learning-timeline-text">${esc(label)}</span>${badge}</div>`;
         if (!grouped.has(day)) grouped.set(day, []);
         grouped.get(day).push(entry);
     }));

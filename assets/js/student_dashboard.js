@@ -181,6 +181,7 @@ function renderReports(courses) {
     const courseBody = document.getElementById('courseReportBody');
     const lessonBody = document.getElementById('lessonReportBody');
     const filter = document.getElementById('reportCourseFilter');
+    const lessonSearch = document.getElementById('reportLessonSearch');
     if (!summary || !courseBody || !lessonBody || !filter) return;
 
     const previous = filter.value || 'all';
@@ -195,6 +196,12 @@ function renderReports(courses) {
 
     const selectedId = filter.value;
     const visibleCourses = selectedId === 'all' ? courses : courses.filter((course) => String(course.subject_id) === selectedId);
+    const lessonQuery = String(lessonSearch?.value || '').trim().toLocaleLowerCase('th-TH');
+    const lessonVisibleCourses = lessonQuery ? visibleCourses.filter((course) => {
+        const searchable = [course.name, course.code, ...(Array.isArray(course.lessons) ? course.lessons.map((lesson) => lesson.title) : [])]
+            .filter(Boolean).join(' ').toLocaleLowerCase('th-TH');
+        return searchable.includes(lessonQuery);
+    }) : visibleCourses;
     const rows = flattenReportLessons(visibleCourses);
     const attempted = rows.filter((lesson) => lesson.has_attempt).length;
     const lessonTotal = rows.length;
@@ -230,15 +237,13 @@ function renderReports(courses) {
         }).join('');
     }
 
-    const countLabel = document.getElementById('reportLessonCount');
-    if (countLabel) countLabel.textContent = `${rows.length} บทเรียน`;
     const lessonRowsByCourse = new Map();
     rows.forEach((lesson) => {
         const courseKey = String(lesson.course_id);
         if (!lessonRowsByCourse.has(courseKey)) lessonRowsByCourse.set(courseKey, []);
         lessonRowsByCourse.get(courseKey).push(lesson);
     });
-    lessonBody.innerHTML = visibleCourses.map((course) => {
+    lessonBody.innerHTML = lessonVisibleCourses.map((course) => {
         const courseLessons = lessonRowsByCourse.get(String(course.subject_id)) || [];
         if (!courseLessons.length) {
             if (!course.is_transferred) return '';
@@ -270,7 +275,13 @@ function renderReports(courses) {
                 : '—';
             return `<tr>${courseCell}${lessonCell}<td class="report-center">${objective}</td><td class="report-center">${essay}</td><td class="report-center">${total}</td><td class="report-center">${reportQuizStatus(lesson)}</td><td>${renderSavedQuizReview(lesson)}</td></tr>`;
         }).join('');
-    }).join('') || '<tr><td colspan="7" class="report-empty">ยังไม่มีข้อมูลบทเรียน</td></tr>';
+    }).join('') || `<tr><td colspan="7" class="report-empty">${lessonQuery ? 'ไม่พบวิชาหรือบทเรียนที่ตรงกับคำค้นหา' : 'ยังไม่มีข้อมูลบทเรียน'}</td></tr>`;
+    const countLabel = document.getElementById('reportLessonCount');
+    const visibleLessonCount = lessonVisibleCourses.reduce((sum, course) => {
+        const courseRows = lessonRowsByCourse.get(String(course.subject_id)) || [];
+        return sum + (courseRows.length || (course.is_transferred ? 1 : 0));
+    }, 0);
+    if (countLabel) countLabel.textContent = lessonQuery ? `พบ ${visibleLessonCount} บทเรียน` : `${visibleLessonCount} บทเรียน`;
 }
 
 function _applyAvatarUI(src) {
@@ -530,6 +541,7 @@ loadDashboardData().catch((error) => {
 });
 
 document.getElementById('reportCourseFilter')?.addEventListener('change', () => renderReports(dashboardState.courses, dashboardState.stats || {}));
+document.getElementById('reportLessonSearch')?.addEventListener('input', () => renderReports(dashboardState.courses, dashboardState.stats || {}));
 document.getElementById('reportPrintBtn')?.addEventListener('click', () => window.print());
 document.getElementById('graduationRequestBtn')?.addEventListener('click', submitGraduationRequest);
 

@@ -1638,7 +1638,7 @@ document.getElementById('studentDetailModal').addEventListener('click', function
 </script>
 
     <script src="assets/js/teacherdash.js?v=20261028-teacher-lesson-media-v2"></script>
-    <script src="assets/js/learning_progress_report.js?v=20261225-grouped-days"></script>
+    <script src="assets/js/learning_progress_report.js?v=20261225-grouped-days-no-links"></script>
 <?php if ($canAccessTransferApproval): ?>
     <script src="assets/js/teacher_graduation.js?v=20261022-graduation-status-colors"></script>
 <?php endif; ?>

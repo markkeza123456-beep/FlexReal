@@ -336,6 +336,10 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
 .report-guide-grid p { padding-left:12px; border-left:2px solid var(--brand-200); }
 .report-guide-grid strong { display:block; margin-bottom:3px; color:var(--text-main); font-size:12px; }
 .report-section-help { margin:4px 0 0; color:var(--text-muted); font-size:12px; font-weight:400; white-space:normal; }
+.report-lesson-header { align-items:flex-end; flex-wrap:wrap; gap:12px; }
+.report-lesson-tools { display:flex; align-items:center; gap:10px; }
+.report-lesson-tools input { min-width:min(260px,48vw); min-height:38px; padding:8px 11px; border:1px solid var(--border); border-radius:8px; background:var(--bg2); color:var(--text); font:400 13px 'Kanit',sans-serif; }
+.report-lesson-tools input:focus { outline:3px solid rgba(69,139,211,.2); border-color:#4a83c3; }
 .report-progress-value { display:block; margin-bottom:6px; font-weight:600; }
 .report-progress-track { display:block; width:min(150px,100%); height:6px; overflow:hidden; border-radius:999px; background:#e8edf4; }
 .report-progress-track > span { display:block; height:100%; border-radius:inherit; background:#4c83bd; }
@@ -567,6 +571,8 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
     .stat-card { padding:14px; }
     .stat-card .value { font-size:23px; }
     .main-content { padding:16px 12px 28px; }
+    .report-lesson-tools { width:100%; }
+    .report-lesson-tools input { flex:1; min-width:0; }
     .report-guide-grid { grid-template-columns:1fr; gap:8px; }
     .content-card { padding:14px; }
     .header { align-items:flex-start; }
