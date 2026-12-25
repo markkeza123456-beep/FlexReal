@@ -16,7 +16,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css?v=2.47.0-local" />
-  <link rel="stylesheet" href="assets/css/parent_dashboard.css?v=20261225-overall-progress" />
+  <link rel="stylesheet" href="assets/css/parent_dashboard.css?v=20261225-course-modal-v1" />
   <style>
 
     .settings-wrapper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; align-items: start; max-width: 620px; width: 100%; margin-inline: auto; }
@@ -127,9 +127,6 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
       <div class="menu-item active" onclick="showPage('overview', this)">
         <i class="ti ti-layout-dashboard"></i> ภาพรวม
       </div>
-      <div class="menu-item" onclick="showPage('grades', this)">
-        <i class="ti ti-chart-bar"></i> ผลการเรียน
-      </div>
     </nav>
 
     <a href="logout.php" class="btn-logout" onclick="return confirm('ต้องการออกจากระบบหรือไม่?')">
@@ -192,48 +189,6 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
           </table>
         </div>
       </section>
-
-
-    </div>
-
-
-    <div id="page-grades" class="page">
-      <div class="page-header"><h1>ผลการเรียน</h1><p>สรุปคะแนนแบบทดสอบล่าสุดของแต่ละรายวิชา · ดึงข้อมูลจากฐานข้อมูลทุก 10 วินาที</p><p id="gradesLastUpdated" class="live-update-status" aria-live="polite">กำลังเชื่อมต่อฐานข้อมูล...</p></div>
-
-      <div class="child-tabs" id="childTabsGrades" style="margin-bottom: 1.5rem;">
-
-      </div>
-
-      <div style="margin-bottom: 1.2rem;" class="stats-row grade-summary">
-        <div class="stat-card purple">
-          <div class="stat-label">บทเรียนที่ทำแบบทดสอบแล้ว</div>
-          <div class="stat-value" id="gradeLessonsDone" style="color: var(--purple);">0</div>
-          <div class="stat-sub" id="gradeLessonsTotal">จาก 0 บท</div>
-        </div>
-        <div class="stat-card blue">
-          <div class="stat-label">คะแนนสูงสุด</div>
-          <div class="stat-value" id="topScore" style="color: var(--blue);">—</div>
-          <div class="stat-sub" id="topSubject">ยังไม่มีคะแนน</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><i class="ti ti-list-details"></i> สถานะผลการเรียนและคะแนนรายวิชา</div>
-        <table class="grade-table">
-          <thead>
-            <tr>
-              <th>รายวิชา</th>
-              <th>คะแนนรวมบทที่ทำแล้ว</th>
-              <th>ทำแล้ว</th>
-              <th>สถานะ</th>
-              <th>รายบท</th>
-            </tr>
-          </thead>
-          <tbody id="gradeBody"></tbody>
-        </table>
-      </div>
-
-
 
 
     </div>
@@ -443,7 +398,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
   </div>
 </div>
 
-  <script src="assets/js/parent_dashboard.js?v=20261225-overall-progress"></script>
+  <script src="assets/js/parent_dashboard.js?v=20261225-course-modal-v1"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

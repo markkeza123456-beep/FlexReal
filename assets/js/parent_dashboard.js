@@ -427,7 +427,7 @@ async function _cropConfirm() {
 }
 
 
-const PAGE_IDS = ['overview', 'grades', 'messages', 'settings'];
+const PAGE_IDS = ['overview', 'messages', 'settings'];
 
 function showPage(name, menuEl) {
   PAGE_IDS.forEach(id => {
@@ -489,7 +489,7 @@ function formatActivity(value) {
 }
 
 function updateDashboardSyncStatus(message) {
-  ['overviewLastUpdated', 'gradesLastUpdated'].forEach(id => {
+  ['overviewLastUpdated'].forEach(id => {
     const status = document.getElementById(id);
     if (status) status.textContent = message;
   });
@@ -545,7 +545,6 @@ async function loadDashboardData() {
     } else {
       renderLearningProgress([]);
       renderCourseChart([]);
-      renderGradeTable([], {});
       const subtitle = document.getElementById('overviewSubtitle');
       if (subtitle) subtitle.textContent = 'ยังไม่มีนักเรียนที่เชื่อมโยงกับบัญชีนี้';
     }
@@ -567,7 +566,7 @@ const TAB_COLORS = [
 ];
 
 
-const TAB_CONTAINERS = ['childTabsOverview', 'childTabsGrades'];
+const TAB_CONTAINERS = ['childTabsOverview'];
 
 function renderChildTabs() {
   TAB_CONTAINERS.forEach(containerId => {
@@ -653,7 +652,6 @@ function renderChildStats(child) {
   if (pendingCount) pendingCount.textContent = stats.pending_essays ?? 0;
   if (pendingCard) pendingCard.style.display = Number(stats.pending_essays) > 0 ? '' : 'none';
   renderOverviewCourseTable();
-  renderGradeTable(child.subjects || [], stats);
   renderCourseChart(child.subjects || []);
   renderLearningProgress(child.subjects || []);
 }
@@ -688,7 +686,7 @@ function renderOverviewCourseTable() {
       <td>${String(originalIndex + 1).padStart(2, '0')}</td>
       <td><span class="overview-course-name">${escapeHtml(subject.subject_name)}</span><span class="overview-course-tag ${subjectTypeClass}">${subjectType}</span></td>
       <td>ทำแล้ว ${attempted}/${total} บท</td>
-      <td><button type="button" class="view-quiz-details-btn overview-result-btn" data-go-grades aria-label="ผลการเรียนภาพรวม ${escapeHtml(subject.subject_name)} ${progress}% กดเพื่อดูรายละเอียด"><i class="ti ti-chart-bar" aria-hidden="true"></i><strong>${progress}%</strong><span>ดูรายละเอียด</span></button></td>
+      <td><button type="button" class="view-quiz-details-btn overview-result-btn" data-course-id="${escapeHtml(subject.course_id)}" data-course-name="${escapeHtml(subject.subject_name)}" aria-label="ผลการเรียนภาพรวม ${escapeHtml(subject.subject_name)} ${progress}% กดเพื่อดูรายละเอียด"><i class="ti ti-chart-bar" aria-hidden="true"></i><strong>${progress}%</strong><span>ดูรายละเอียด</span></button></td>
     </tr>`;
   }).join('');
 }
@@ -710,47 +708,6 @@ function renderCourseChart(subjects) {
       <div class="course-chart-progress" role="img" aria-label="${escapeHtml(subject.subject_name)} ทำแบบทดสอบแล้ว ${attempted} จาก ${total} บทเรียน คิดเป็น ${progress} เปอร์เซ็นต์"><div class="course-chart-track"><span class="course-chart-fill" style="width:${progress}%"></span></div><strong>${progress}%</strong></div>
     </div>`;
   }).join('');
-}
-
-function renderGradeTable(subjects, stats) {
-  const tbody = document.getElementById('gradeBody');
-  if (!tbody) return;
-
-  if (!subjects.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">ยังไม่มีข้อมูลคะแนน</td></tr>';
-    document.getElementById('topScore').textContent = '—';
-    document.getElementById('topSubject').textContent = 'ยังไม่มีคะแนน';
-    document.getElementById('gradeLessonsDone').textContent = '0';
-    document.getElementById('gradeLessonsTotal').textContent = 'จาก 0 บท';
-    return;
-  }
-
-  tbody.innerHTML = subjects.map(s => {
-    const attempted = Number(s.attempted_lessons) || 0;
-    const lessonCount = Number(s.lesson_count) || 0;
-    const courseStatus = subjectResultStatus(s);
-    const scoreLabel = attempted
-      ? `${Number(s.score_earned) || 0}/${Number(s.score_possible) || 0} คะแนน`
-      : 'ยังไม่มีคะแนน';
-
-    return `<tr>
-      <td>${escapeHtml(s.subject_name)}</td>
-      <td>${scoreLabel}${attempted ? `<div class="grade-status-score">รวมจาก ${attempted} บทที่ทำแล้ว</div>` : ''}</td>
-      <td>${attempted}/${lessonCount} บท</td>
-      <td><span class="grade-pill ${courseStatus.className}">${courseStatus.label}</span></td>
-      <td><button type="button" class="view-quiz-details-btn" data-course-id="${escapeHtml(s.course_id)}" data-course-name="${escapeHtml(s.subject_name)}">ดูคะแนนรายบท</button></td>
-    </tr>`;
-  }).join('');
-
-
-  const topScoreEl = document.getElementById('topScore');
-  if (topScoreEl) topScoreEl.textContent = stats.top_score ?? '—';
-  const topSubEl = document.getElementById('topSubject');
-  if (topSubEl) topSubEl.textContent = stats.top_subject ? 'วิชา' + stats.top_subject : 'ยังไม่มีคะแนน';
-  const doneEl = document.getElementById('gradeLessonsDone');
-  if (doneEl) doneEl.textContent = stats.attempted_lessons ?? 0;
-  const totalEl = document.getElementById('gradeLessonsTotal');
-  if (totalEl) totalEl.textContent = `จาก ${stats.total_lessons ?? 0} บท`;
 }
 
 function subjectResultStatus(subject) {
@@ -960,17 +917,10 @@ document.addEventListener('DOMContentLoaded', () => {
       button.disabled = false;
     }
   });
-  document.getElementById('gradeBody')?.addEventListener('click', event => {
-    const button = event.target.closest('.view-quiz-details-btn');
-    if (button) openQuizDetails(button);
-  });
   document.getElementById('overviewCourseSearch')?.addEventListener('input', renderOverviewCourseTable);
   document.getElementById('overviewCourseBody')?.addEventListener('click', event => {
-    const button = event.target.closest('[data-go-grades]');
-    if (button) {
-      const menu = [...document.querySelectorAll('.menu-item')].find(item => (item.getAttribute('onclick') || '').includes("showPage('grades'"));
-      showPage('grades', menu);
-    }
+    const button = event.target.closest('[data-course-id]');
+    if (button) openQuizDetails(button);
   });
   document.getElementById('quizDetailContent')?.addEventListener('click', event => {
     const lessonButton = event.target.closest('[data-lesson-tab]');
