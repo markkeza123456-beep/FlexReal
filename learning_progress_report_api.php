@@ -21,6 +21,8 @@ $rangeStart = (new DateTimeImmutable('today', new DateTimeZone('Asia/Bangkok')))
     ->format('Y-m-d H:i:sP');
 $search = trim((string) ($_GET['q'] ?? ''));
 $search = mb_substr($search, 0, 100, 'UTF-8');
+$courseFilter = trim((string) ($_GET['course_id'] ?? ''));
+$courseFilter = mb_substr($courseFilter, 0, 100, 'UTF-8');
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $pageSize = 5;
 $studentFetchLimit = 5000;
@@ -61,6 +63,17 @@ try {
         $studentIds = array_column($rows, 'student_id');
         $placeholders = [];
         $detailParams = [':detail_range_start' => $rangeStart];
+        $lessonCourseFilter = '';
+        $startCourseFilter = '';
+        $submitCourseFilter = '';
+        if ($courseFilter !== '') {
+            $lessonCourseFilter = ' AND l.course_id::text = :course_lesson';
+            $startCourseFilter = ' AND l.course_id::text = :course_start';
+            $submitCourseFilter = ' AND l.course_id::text = :course_submit';
+            $detailParams[':course_lesson'] = $courseFilter;
+            $detailParams[':course_start'] = $courseFilter;
+            $detailParams[':course_submit'] = $courseFilter;
+        }
         foreach ($studentIds as $index => $studentId) {
             $key = ':student_' . $index;
             $placeholders[] = $key;
@@ -79,7 +92,7 @@ try {
             LEFT JOIN public.courses c ON c.course_id = l.course_id
             WHERE lp.progress_type IN ('document', 'video')
               AND COALESCE(lp.last_activity_at, lp.last_opened_at, lp.updated_at) >= CAST(:detail_range_start AS timestamptz)
-              AND lp.student_id::text IN ({$inSql})
+              AND lp.student_id::text IN ({$inSql}){$lessonCourseFilter}
             GROUP BY lp.student_id, lp.lesson_id, c.name, l.title
             UNION ALL
             SELECT qs.student_id::text, qs.started_at, 'quiz_start'::text,
@@ -89,7 +102,7 @@ try {
             JOIN public.lessons l ON l.lesson_id = qs.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id
             WHERE qs.started_at >= CAST(:detail_range_start AS timestamptz)
-              AND qs.student_id::text IN ({$inSql})
+              AND qs.student_id::text IN ({$inSql}){$startCourseFilter}
             UNION ALL
             SELECT qa.student_id::text, qa.submitted_at, 'quiz_submit'::text,
                    COALESCE(c.name || ' · ' || l.title, l.title, 'แบบทดสอบ'),
@@ -98,7 +111,7 @@ try {
             JOIN public.lessons l ON l.lesson_id = qa.lesson_id
             LEFT JOIN public.courses c ON c.course_id = l.course_id
             WHERE qa.submitted_at >= CAST(:detail_range_start AS timestamptz)
-              AND qa.student_id::text IN ({$inSql})
+              AND qa.student_id::text IN ({$inSql}){$submitCourseFilter}
         ) SELECT * FROM activity ORDER BY occurred_at DESC, activity_type ASC, item_id DESC";
         $timelineStmt = $conn->prepare($timelineSql);
         $timelineStmt->execute($detailParams);

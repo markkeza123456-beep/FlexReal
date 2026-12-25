@@ -7,11 +7,12 @@
   const pageInfo = document.getElementById('learningProgressPageInfo');
   const previous = document.getElementById('learningProgressPrev');
   const next = document.getElementById('learningProgressNext');
+  const courseFilter = document.getElementById('learningCourseFilter');
   const studentView = document.body.classList.contains('student-dashboard-page') || Boolean(document.getElementById('dashboard-page'));
   const directorView = document.body.classList.contains('director-dashboard');
   const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
-  const dayFormat = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full', timeZone: 'Asia/Bangkok' });
   let days = 1;
+  let courseId = '';
   let page = 1;
   let pages = 1;
   let query = '';
@@ -25,11 +26,9 @@
       body.innerHTML = '<tr><td class="learning-timeline-empty">ไม่พบข้อมูลในช่วงเวลานี้</td></tr>';
       return;
     }
-    const grouped = new Map();
-    rows.forEach(row => (Array.isArray(row.activities) ? row.activities : []).forEach(activity => {
+    const entries = rows.flatMap(row => (Array.isArray(row.activities) ? row.activities : []).map(activity => {
         const date = new Date(activity.occurred_at);
         const time = Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date);
-        const day = Number.isNaN(date.getTime()) ? 'ไม่ระบุวันที่' : dayFormat.format(date);
         const title = String(activity.activity_title || 'กิจกรรม');
         const student = !studentView ? `<strong class="learning-timeline-student">${esc(row.student_name || 'ไม่ระบุชื่อ')}</strong>` : '';
         const attempt = Number(activity.attempt_number || 0);
@@ -49,22 +48,31 @@
           label = `ส่งแบบทดสอบ: ${title} (รอบที่ ${attempt}) — คะแนน ${Number(activity.score || 0)}/${Number(activity.total_score || 0)} (${resultLabel})`;
           badge = passed ? '<span class="learning-badge is-passed">ผ่าน</span>' : pending ? '<span class="learning-badge is-started">รอตรวจ</span>' : `<span class="learning-badge is-failed">ไม่ผ่าน${retry}</span>`;
         }
-        const entry = `<div class="learning-timeline-cell">${student}<time datetime="${esc(activity.occurred_at)}">${esc(time)}</time><span class="learning-timeline-text">${esc(label)}</span>${badge}</div>`;
-        if (!grouped.has(day)) grouped.set(day, []);
-        grouped.get(day).push(entry);
+        return `<tr><td class="learning-timeline-cell">${student}<time datetime="${esc(activity.occurred_at)}">${esc(time)}</time><span class="learning-timeline-text">${esc(label)}</span>${badge}</td></tr>`;
     }));
-    if (!grouped.size) {
+    if (!entries.length) {
       body.innerHTML = '<tr><td class="learning-timeline-empty">ไม่พบข้อมูลในช่วงเวลานี้</td></tr>';
       return;
     }
-    body.innerHTML = [...grouped.entries()].map(([day, entries], index) => `<tr><td class="learning-day-cell"><details class="learning-day-group" ${index === 0 ? 'open' : ''}><summary><strong>${esc(day)}</strong><span>${entries.length} กิจกรรม</span></summary><div class="learning-day-activities">${entries.join('')}</div></details></td></tr>`).join('');
+    body.innerHTML = entries.join('');
+  }
+
+  function setCourseOptions(courses) {
+    if (!courseFilter || !Array.isArray(courses)) return;
+    const selected = courseFilter.value;
+    courseFilter.replaceChildren(new Option('ทุกวิชา', ''));
+    courses.forEach(course => {
+      if (course?.subject_id && course?.name) courseFilter.add(new Option(course.name, String(course.subject_id)));
+    });
+    courseFilter.value = Array.from(courseFilter.options).some(option => option.value === selected) ? selected : '';
+    courseId = courseFilter.value;
   }
 
   async function load() {
     const current = ++serial;
     body.innerHTML = '<tr><td style="text-align:center;padding:16px">กำลังโหลด...</td></tr>';
     try {
-      const params = new URLSearchParams({ days: String(days), page: String(page), q: query });
+      const params = new URLSearchParams({ days: String(days), page: String(page), q: query, course_id: courseId });
       const response = await fetch(`learning_progress_report_api.php?${params}`, { credentials: 'same-origin', cache: 'no-store' });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.message || 'โหลดรายงานไม่สำเร็จ');
@@ -74,9 +82,10 @@
       page = Number(pagination.page || 1);
       pages = Number(pagination.pages || 1);
       const rangeLabel = days === 1 ? 'วันนี้' : `${days} วันที่ผ่านมา`;
+      const courseLabel = courseFilter?.selectedOptions[0]?.textContent || 'ทุกวิชา';
       if (summary) summary.textContent = directorView
         ? `ผู้เรียน active ${Number(data.active_count || 0).toLocaleString('th-TH')} คน · ${rangeLabel}`
-        : studentView ? `กิจกรรมการเรียนของคุณ${days === 1 ? ' ' : 'ในช่วง '}${rangeLabel}`
+        : studentView ? `กิจกรรมการเรียนของคุณ · ${courseLabel} · ${rangeLabel}`
           : `ผู้เรียน active ${Number(data.active_count || 0).toLocaleString('th-TH')} คน · นักเรียนที่ดูแล ${Number(pagination.total || 0).toLocaleString('th-TH')} คน · ${rangeLabel}`;
       if (pageInfo) pageInfo.textContent = `หน้า ${page} / ${pages} · ${Number(pagination.total || 0).toLocaleString('th-TH')} รายการ`;
       if (previous) previous.disabled = page <= 1;
@@ -103,6 +112,12 @@
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(() => { query = search.value.trim(); page = 1; load(); }, 250);
   });
+  courseFilter?.addEventListener('change', () => { courseId = courseFilter.value; page = 1; load(); });
+  document.addEventListener('student-courses-ready', event => { setCourseOptions(event.detail); page = 1; load(); });
+  const reportCourseFilter = document.getElementById('reportCourseFilter');
+  if (reportCourseFilter?.options.length > 1) {
+    setCourseOptions(Array.from(reportCourseFilter.options).slice(1).map(option => ({ name: option.textContent, subject_id: option.value })));
+  }
   previous?.addEventListener('click', () => { if (page > 1) { page -= 1; load(); } });
   next?.addEventListener('click', () => { if (page < pages) { page += 1; load(); } });
   load();

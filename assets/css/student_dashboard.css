@@ -550,6 +550,19 @@ body { font-family: 'Kanit', sans-serif; background-color: var(--bg-dark); color
 .report-center { text-align:center!important; vertical-align:middle!important; }
 .report-course-group { vertical-align:middle!important; background:#ffffff; }
 .report-transfer-badge { display:inline-block; padding:4px 9px; border:1px solid #dbe3ef; border-radius:999px; background:#f8fafc; color:#475569; font-size:.85em; white-space:nowrap; }
+.saved-quiz-review-trigger { padding:6px 10px; border:1px solid #d5e2f2; border-radius:8px; background:#f7faff; color:#315f98; font:600 12px 'Kanit',sans-serif; cursor:pointer; white-space:nowrap; }
+.saved-quiz-review-trigger:hover { border-color:#7ca8d6; background:#eaf3ff; }
+.saved-quiz-review-dialog { width:min(680px,calc(100vw - 32px)); max-width:none; max-height:min(82vh,780px); padding:0; overflow:hidden; border:0; border-radius:16px; color:var(--text); background:var(--bg2); box-shadow:0 24px 70px rgba(18,37,64,.28); }
+.saved-quiz-review-dialog::backdrop { background:rgba(18,30,48,.55); backdrop-filter:blur(3px); }
+.saved-quiz-review-shell { display:flex; max-height:min(82vh,780px); flex-direction:column; }
+.saved-quiz-review-shell > header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 22px; border-bottom:1px solid var(--border); background:#f7faff; }
+.saved-quiz-review-shell > header span { color:var(--text-muted); font-size:12px; }
+.saved-quiz-review-shell > header h2 { margin:2px 0 0; color:var(--text-main); font-size:18px; }
+.saved-quiz-review-close { width:36px; height:36px; border:1px solid var(--border); border-radius:50%; background:var(--bg2); color:var(--text); font-size:22px; line-height:1; cursor:pointer; }
+.saved-quiz-review-content { overflow:auto; padding:8px 18px 18px; }
+.saved-quiz-review-content article { padding:16px 4px; border-top:1px solid var(--border); line-height:1.65; }
+.saved-quiz-review-content article:first-child { border-top:0; }
+.saved-quiz-review-content article p { margin:8px 0 0; color:var(--text-muted); }
 .report-empty { padding:24px!important; color:var(--text-muted)!important; text-align:center; }
 .report-meta { color:var(--text-muted); font-size:12px; }
 .student-stats-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }

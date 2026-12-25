@@ -16,11 +16,11 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flexible Learning Hub - Student Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-course-accordions">
+    <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-review-popup">
     <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-student-mobile-report-overflow-v1">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
-    <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-grouped-days">
+    <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-course-filter">
 </head>
 <body class="student-dashboard-page">
     <div class="dashboard-container">
@@ -91,6 +91,8 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                     <div class="card-header" style="flex-wrap:wrap;gap:12px">
                         <div><h2 id="learningReportTitle">ความคืบหน้าการเรียนรู้ย้อนหลัง</h2><p id="learningProgressSummary" aria-live="polite">กำลังโหลดข้อมูล...</p></div>
                         <div class="learning-range-controls" role="group" aria-label="เลือกช่วงเวลารายงาน">
+                            <label class="sr-only" for="learningCourseFilter">กรองกิจกรรมตามวิชา</label>
+                            <select id="learningCourseFilter" class="learning-course-filter" aria-label="กรองกิจกรรมตามวิชา"><option value="">ทุกวิชา</option></select>
                             <button type="button" class="learning-range-btn is-active" data-learning-days="1" aria-pressed="true">วันนี้</button>
                             <button type="button" class="learning-range-btn" data-learning-days="3" aria-pressed="false">ย้อนหลัง 3 วัน</button>
                             <button type="button" class="learning-range-btn" data-learning-days="7" aria-pressed="false">ย้อนหลัง 7 วัน</button>
@@ -283,8 +285,8 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261225-course-accordions"></script>
-    <script src="assets/js/learning_progress_report.js?v=20261225-grouped-days-no-links"></script>
+    <script src="assets/js/student_dashboard.js?v=20261225-review-popup"></script>
+    <script src="assets/js/learning_progress_report.js?v=20261225-course-filter"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

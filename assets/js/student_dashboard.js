@@ -175,8 +175,27 @@ function renderSavedQuizReview(lesson) {
         const choices = options.map((option, choiceIndex) => `<div>${String.fromCharCode(65 + choiceIndex)}. ${escapeHtml(option)}</div>`).join('');
         return `<article style="padding:12px;border-top:1px solid var(--border,#dbe3ef)"><strong>ข้อ ${index + 1}: ${escapeHtml(item.question_text)}</strong><div style="margin:6px 0">${choices}</div><p>คำตอบที่ถูก: ${escapeHtml(item.correct_choice)}. ${escapeHtml(item.correct_text)} · ${item.is_correct ? 'คุณตอบถูก' : 'คุณตอบผิด'}</p></article>`;
     }).join('');
-    return `<details class="saved-quiz-review"><summary style="cursor:pointer;color:#315f98;font-weight:600">ดูเฉลย (${questions.length} ข้อ)</summary><div style="margin-top:8px;border:1px solid var(--border,#dbe3ef);border-radius:8px;overflow:hidden">${answers}</div></details>`;
+    const reviewTitle = `บทที่ ${Number(lesson.position)}${lesson.title ? ` · ${lesson.title}` : ''}`;
+    return `<button type="button" class="saved-quiz-review-trigger" data-review-title="${escapeHtml(reviewTitle)}" data-review-html="${escapeHtml(answers)}">ดูเฉลย (${questions.length} ข้อ)</button>`;
 }
+
+document.addEventListener('click', (event) => {
+    const trigger = event.target.closest('.saved-quiz-review-trigger');
+    if (!trigger) return;
+    let dialog = document.getElementById('savedQuizReviewDialog');
+    if (!dialog) {
+        dialog = document.createElement('dialog');
+        dialog.id = 'savedQuizReviewDialog';
+        dialog.className = 'saved-quiz-review-dialog';
+        dialog.innerHTML = '<div class="saved-quiz-review-shell"><header><div><span>เฉลยแบบทดสอบ</span><h2></h2></div><button type="button" class="saved-quiz-review-close" aria-label="ปิดหน้าต่าง">×</button></header><div class="saved-quiz-review-content"></div></div>';
+        dialog.querySelector('.saved-quiz-review-close').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', (clickEvent) => { if (clickEvent.target === dialog) dialog.close(); });
+        document.body.appendChild(dialog);
+    }
+    dialog.querySelector('h2').textContent = trigger.dataset.reviewTitle || 'เฉลย';
+    dialog.querySelector('.saved-quiz-review-content').innerHTML = trigger.dataset.reviewHtml || '';
+    if (!dialog.open) dialog.showModal();
+});
 
 function renderReports(courses) {
     const summary = document.getElementById('reportSummary');
@@ -514,6 +533,7 @@ async function loadDashboardData() {
     updateStats(result.stats || {}, dashboardState.courses);
     renderLessons(dashboardState.registeredCourses);
     renderReports(dashboardState.courses, dashboardState.stats);
+    document.dispatchEvent(new CustomEvent('student-courses-ready', { detail: dashboardState.courses }));
     loadGraduationTracker().catch((error) => {
         const message = document.getElementById('graduationTrackerMessage');
         if (message) message.textContent = error.message || 'โหลดความคืบหน้าการจบไม่สำเร็จ';

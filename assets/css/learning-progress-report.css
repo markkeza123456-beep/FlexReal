@@ -2,8 +2,12 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
   gap: 8px;
 }
+
+.learning-course-filter { min-width:180px; min-height:40px; padding:8px 32px 8px 12px; border:1px solid #d7e1ee; border-radius:9px; background:#fff; color:#315f98; font:600 13px 'Kanit',sans-serif; }
+.learning-course-filter:focus-visible { outline:3px solid rgba(69,139,211,.25); outline-offset:2px; }
 
 .learning-range-btn {
   appearance: none;
@@ -55,15 +59,6 @@
 .learning-timeline-cell time { flex:0 0 145px; color:#718198; font-variant-numeric:tabular-nums; }
 .learning-timeline-text { min-width:0; flex:1; }
 .learning-timeline-student { flex:0 0 180px; }
-.learning-day-cell { padding:0!important; }
-.learning-day-group { border-bottom:1px solid #e5ebf3; }
-.learning-day-group > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; color:#263b59; cursor:pointer; list-style:none; }
-.learning-day-group > summary::-webkit-details-marker { display:none; }
-.learning-day-group > summary::before { content:'＋'; display:inline-grid; width:22px; height:22px; place-items:center; border-radius:50%; background:#edf4fc; color:#315f98; font-size:12px; }
-.learning-day-group[open] > summary::before { content:'−'; }
-.learning-day-group > summary span { color:#718198; font-size:12px; font-weight:500; }
-.learning-day-activities { padding:0 16px 8px 38px; }
-.learning-day-activities .learning-timeline-cell { padding:11px 0; border-top:1px solid #eef2f7; }
 .learning-report-tools { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:12px 0; }
 .director-dashboard .learning-report-search { -webkit-appearance:none; appearance:none; width:200px!important; min-height:36px!important; padding:7px 12px!important; border:1px solid var(--border)!important; border-radius:8px!important; outline:none; background:var(--bg3)!important; color:var(--text)!important; box-shadow:none!important; font:400 13px 'Kanit',sans-serif!important; transition:border-color .2s; }
 .director-dashboard .learning-report-search::placeholder { color:var(--text-muted)!important; }
@@ -83,6 +78,7 @@
 
 @media (max-width: 560px) {
   .learning-range-controls { justify-content: flex-start; }
+  .learning-course-filter { flex:1 1 100%; }
   .learning-range-btn { flex: 1 1 auto; padding: 8px 10px; }
   .learning-timeline-cell { align-items:flex-start; flex-wrap:wrap; gap:4px 9px; }
   .learning-timeline-cell time,.learning-timeline-student { flex-basis:100%; }
