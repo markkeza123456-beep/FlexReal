@@ -10,26 +10,26 @@ if ($userId === '' || !in_array($role, ['staff', 'teacher'], true)) {
 }
 
 require_once __DIR__ . '/../config/db.php';
-if ($role === 'teacher') {
-    $access = $conn->prepare(
-        "SELECT EXISTS (
-            SELECT 1 FROM public.transfer_permissions p
-            JOIN public.users u ON u.user_id = p.instructor_id
-            WHERE p.instructor_id = :user_id AND p.is_active = TRUE AND u.role = 'teacher'
-        )"
-    );
-    $access->execute([':user_id' => $userId]);
-    if (!$access->fetchColumn()) {
-        http_response_code(403);
-        exit('คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน');
-    }
+require_once __DIR__ . '/../transfer_review_auth.php';
+if (!canReviewTransfer($conn, $userId, $role)) {
+    http_response_code(403);
+    exit('คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน');
 }
 
 if (empty($_SESSION['transcript_review_csrf'])) {
     $_SESSION['transcript_review_csrf'] = bin2hex(random_bytes(32));
 }
 $csrfToken = (string) $_SESSION['transcript_review_csrf'];
-$requestListFilter = $user_role === 'teacher' ? "WHERE r.status = 'pending'" : '';
+$docsPage = max(1, (int) ($_GET['docs_page'] ?? 1));
+$docsCount = (int) $conn->query('SELECT count(*) FROM public.registration_documents')->fetchColumn();
+$docsPage = min($docsPage, max(1, (int) ceil($docsCount / 30)));
+$docsStmt = $conn->prepare("SELECT d.document_id,d.document_type,d.original_name,s.full_name
+    FROM public.registration_documents d JOIN public.students s ON s.user_id=d.user_id
+    ORDER BY d.created_at DESC,d.document_id DESC LIMIT 30 OFFSET ?");
+$docsStmt->bindValue(1, ($docsPage - 1) * 30, PDO::PARAM_INT);
+$docsStmt->execute();
+$registrationDocs = $docsStmt->fetchAll(PDO::FETCH_ASSOC);
+$requestListFilter = '';
 $requestsStmt = $conn->query(
     "SELECT r.request_id, r.student_id, r.original_file_name, r.submitted_at,
             r.created_at, r.status, r.approved_at, r.approved_by, r.approved_courses,
@@ -84,14 +84,16 @@ if (!$selectedRequest && $requests) {
 
 if ($selectedRequest) {
     $documentStmt = $conn->prepare(
-        "SELECT COALESCE(NULLIF(document_url, ''), file_path) AS document_data, mime_type
+        "SELECT COALESCE(NULLIF(document_url, ''), file_path) AS document_data, mime_type, registration_document_id
          FROM public.transcript_requests
          WHERE request_id = :request_id"
     );
     $documentStmt->execute([':request_id' => $selectedRequestId]);
     $document = $documentStmt->fetch(PDO::FETCH_ASSOC);
     if ($document) {
-        $selectedRequest['document_data'] = $document['document_data'];
+        $selectedRequest['document_data'] = !empty($document['registration_document_id'])
+            ? 'registration_documents.php?id=' . (int) $document['registration_document_id'] . '&inline=1'
+            : $document['document_data'];
         $selectedRequest['mime_type'] = $document['mime_type'];
     }
 

@@ -34,7 +34,7 @@ try {
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/regisstu.css?v=20261021-registration-password-toggle" />
   <link rel="stylesheet" href="assets/css/login.css?v=20261021-brighter-success-green" />
-  <link rel="stylesheet" href="assets/css/regisstu.css?v=20261028-single-password-eye" />
+  <link rel="stylesheet" href="assets/css/regisstu.css?v=20261226-registration-documents" />
   <link rel="stylesheet" href="assets/css/login.css?v=20261021-brighter-success-green" />
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
   <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2" />
@@ -122,6 +122,22 @@ try {
           <span class="error-msg" id="level-error"></span>
         </div>
 
+        <div class="role-field student-field registration-documents">
+          <div class="section-label">เอกสารการศึกษา</div>
+          <div class="field" id="field-qualification">
+            <label class="label" for="qualification">วุฒิการศึกษา<span class="required">*</span></label>
+            <input type="file" id="qualification" name="qualification" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required />
+            <small class="password-hint">PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB</small>
+            <span class="error-msg" id="qualification-error"></span>
+          </div>
+          <div class="field" id="field-transfer">
+            <label class="label" for="transfer">เอกสารเทียบโอน (ถ้ามี)</label>
+            <input type="file" id="transfer" name="transfer" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+            <small class="password-hint">PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB</small>
+            <span class="error-msg" id="transfer-error"></span>
+          </div>
+        </div>
+
         <div class="role-field parent-field" id="parent-link-section" style="display:none">
           <div class="section-label">เชื่อมโยงบัญชีนักเรียน</div>
           <div class="field" id="field-link-student-id">
@@ -182,7 +198,7 @@ try {
     <div class="back-row">มีบัญชีอยู่แล้ว? <a href="login.php" class="link">เข้าสู่ระบบ</a></div>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="assets/js/regisstu.js?v=20261225-no-address-v1"></script>
+  <script src="assets/js/regisstu.js?v=20261226-registration-documents"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

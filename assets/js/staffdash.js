@@ -568,8 +568,36 @@
     document.getElementById('mf-status').value = member.status;
     renderParentStudentOptions(member);
     renderStudentCurriculum(member);
+    renderStudentDocuments(member);
     goTo('member-edit');
   };
+
+  async function renderStudentDocuments(member) {
+    const card = document.getElementById('studentDocumentsCard');
+    const list = document.getElementById('studentRegistrationDocuments');
+    if (!card || !list) return;
+    card.hidden = member?.roleValue !== 'student';
+    if (card.hidden) return;
+    const id = String(member.id);
+    list.dataset.studentId = id;
+    list.textContent = 'กำลังโหลดเอกสาร...';
+    try {
+      const result = await fetchJson('registration_documents.php?student_id=' + encodeURIComponent(id));
+      if (list.dataset.studentId !== id) return;
+      list.replaceChildren();
+      if (!result.documents?.length) { list.textContent = 'ไม่มีเอกสารการสมัคร'; return; }
+      for (const doc of result.documents) {
+        const link = document.createElement('a');
+        link.href = 'registration_documents.php?id=' + encodeURIComponent(doc.document_id);
+        link.textContent = (doc.document_type === 'qualification' ? 'วุฒิการศึกษา' : 'เอกสารเทียบโอน') + ' · ' + doc.original_name;
+        link.style.display = 'block';
+        link.style.padding = '8px 0';
+        list.append(link);
+      }
+    } catch (_) {
+      if (list.dataset.studentId === id) list.textContent = 'โหลดเอกสารไม่สำเร็จ';
+    }
+  }
 
   function renderStudentCurriculum(member) {
     const card = document.getElementById('studentCurriculumCard');

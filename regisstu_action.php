@@ -17,14 +17,17 @@ try {
     require_once __DIR__ . '/config/db.php';
     require_once __DIR__ . '/registration_lib.php';
     require_once __DIR__ . '/registration_mailer.php';
+    require_once __DIR__ . '/registration_documents_lib.php';
 
     error_log('[auth.register] request received');
     $registration = validateRegistrationPayload($conn, $_POST);
+    $documents = readRegistrationDocuments($_FILES, $registration['role']);
     error_log('[auth.register] validation passed');
     $otp = (string) random_int(100000, 999999);
 
     $pendingRegistration = [
         'data' => $registration,
+        'documents' => $documents,
         'otp_hash' => password_hash($otp, PASSWORD_DEFAULT),
         'expires_at' => time() + 180,
         'resend_at' => time() + 60,

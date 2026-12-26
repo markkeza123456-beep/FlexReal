@@ -47,20 +47,9 @@ $reviewerNote = mb_substr($reviewerNote, 0, 2000, 'UTF-8');
 try {
     require_once __DIR__ . '/config/db.php';
 
-    if ($role === 'staff') {
-        $staffCheck = $conn->prepare("SELECT 1 FROM public.users WHERE user_id = :user_id AND role = 'staff'");
-        $staffCheck->execute([':user_id' => $reviewerId]);
-        if (!$staffCheck->fetchColumn()) transcriptJson(['status' => 'unauthorized', 'message' => 'ไม่พบสิทธิ์เจ้าหน้าที่'], 403);
-    } else {
-        $teacherCheck = $conn->prepare(
-            "SELECT EXISTS (
-                SELECT 1 FROM public.transfer_permissions p
-                JOIN public.users u ON u.user_id = p.instructor_id
-                WHERE p.instructor_id = :user_id AND p.is_active = TRUE AND u.role = 'teacher'
-            )"
-        );
-        $teacherCheck->execute([':user_id' => $reviewerId]);
-        if (!$teacherCheck->fetchColumn()) transcriptJson(['status' => 'unauthorized', 'message' => 'คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน'], 403);
+    require_once __DIR__ . '/transfer_review_auth.php';
+    if (!canReviewTransfer($conn, $reviewerId, $role)) {
+        transcriptJson(['status' => 'unauthorized', 'message' => 'คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน'], 403);
     }
 
     $conn->beginTransaction();

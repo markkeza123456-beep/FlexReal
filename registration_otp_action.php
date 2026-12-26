@@ -59,14 +59,22 @@ if (!password_verify($otp, (string) ($pending['otp_hash'] ?? ''))) {
     otpResponse('error', 'รหัส OTP ไม่ถูกต้อง ลองใหม่อีกครั้ง', 422, ['attempts_left' => 5 - $pending['attempts']]);
 }
 
+$uploaded = [];
 try {
     require_once __DIR__ . '/config/db.php';
     require_once __DIR__ . '/registration_lib.php';
-    createRegisteredUser($conn, $pending['data']);
+    require_once __DIR__ . '/registration_documents_lib.php';
+    if (($pending['data']['role'] ?? '') === 'student' && empty($pending['documents']['qualification'])) {
+        unset($_SESSION['pending_registration']);
+        otpResponse('error', 'กรุณาเริ่มสมัครใหม่และแนบวุฒิการศึกษา', 422, ['restart' => true]);
+    }
+    uploadRegistrationDocuments($pending['documents'] ?? [], $uploaded);
+    createRegisteredUser($conn, $pending['data'], $uploaded);
     unset($_SESSION['pending_registration']);
     session_regenerate_id(true);
     otpResponse('success', 'ยืนยันอีเมลและสมัครสมาชิกสำเร็จ', 200, ['redirect_url' => 'login.php']);
 } catch (Throwable $error) {
+    if (function_exists('removeUploadedRegistrationDocuments')) removeUploadedRegistrationDocuments($uploaded);
     error_log('Registration OTP verification failed: ' . $error->getMessage());
     otpResponse('error', 'บันทึกข้อมูลสมัครไม่สำเร็จ กรุณาเริ่มสมัครใหม่', 500);
 }

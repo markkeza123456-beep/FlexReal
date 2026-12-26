@@ -85,7 +85,7 @@ function validateRegistrationPayload(PDO $conn, array $post): array
     ];
 }
 
-function createRegisteredUser(PDO $conn, array $data): void
+function createRegisteredUser(PDO $conn, array $data, array $documents = []): void
 {
     if (!isValidThaiCitizenId((string) $data['user_id']) || !isValidRegistrationEmail((string) $data['email'])) {
         throw new RuntimeException('ข้อมูลเลขบัตรประชาชนหรืออีเมลไม่ถูกต้อง');
@@ -120,6 +120,17 @@ function createRegisteredUser(PDO $conn, array $data): void
             }
         }
 
+        if ($data['role'] === 'student' && $documents) {
+            $insertDocument = $conn->prepare('INSERT INTO public.registration_documents (user_id,document_type,bucket,object_path,original_name,mime_type,file_size) VALUES (?,?,?,?,?,?,?) RETURNING document_id');
+            foreach ($documents as $document) {
+                $insertDocument->execute([$data['user_id'],$document['type'],$document['bucket'],$document['path'],$document['name'],$document['mime'],$document['size']]);
+                $documentId = $insertDocument->fetchColumn();
+                if ($document['type'] === 'transfer') {
+                    $conn->prepare('INSERT INTO public.transcript_requests (student_id,original_file_name,mime_type,file_size,registration_document_id) VALUES (?,?,?,?,?)')
+                        ->execute([$data['user_id'],$document['name'],$document['mime'],$document['size'],$documentId]);
+                }
+            }
+        }
         $conn->commit();
     } catch (Throwable $error) {
         if ($conn->inTransaction()) $conn->rollBack();

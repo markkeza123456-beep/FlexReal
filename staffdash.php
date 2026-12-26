@@ -668,6 +668,10 @@ if ($displayName !== '') {
             <button type="submit" class="btn-primary"><span class="btn-text">บันทึกข้อมูล</span></button>
           </div>
         </form>
+        <aside class="parent-student-card" id="studentDocumentsCard" hidden>
+          <div class="parent-student-card-heading"><h2>เอกสารการสมัคร</h2><p>วุฒิการศึกษาและเอกสารเทียบโอน</p></div>
+          <div id="studentRegistrationDocuments" role="status"></div>
+        </aside>
         <aside class="parent-student-card" id="studentCurriculumCard" hidden>
           <div class="parent-student-card-heading"><h2>หลักสูตรของนักเรียน</h2></div>
           <label class="form-label" for="mf-student-curriculum">หลักสูตรที่เปิดใช้งาน</label>
@@ -861,7 +865,7 @@ if ($displayName !== '') {
 
   <div class="toast" id="toast"></div>
 
-  <script src="assets/js/staffdash.js?v=20261226-student-assignment"></script>
+  <script src="assets/js/staffdash.js?v=20261226-registration-documents"></script>
   <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>

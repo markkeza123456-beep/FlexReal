@@ -26,6 +26,24 @@ require __DIR__ . '/includes/header.php';
         </div>
     </header>
 
+    <?php if ($registrationDocs): ?>
+    <details class="review-meta" style="margin-bottom:16px">
+      <summary style="cursor:pointer;font-weight:600">เอกสารการสมัครนักเรียน</summary>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <?php foreach ($registrationDocs as $doc): ?>
+          <a href="registration_documents.php?id=<?= (int) $doc['document_id'] ?>" target="_blank" rel="noopener">
+            <?= hReview((string) $doc['full_name']) ?> · <?= $doc['document_type'] === 'qualification' ? 'วุฒิการศึกษา' : 'เอกสารเทียบโอน' ?> · <?= hReview((string) $doc['original_name']) ?>
+          </a>
+        <?php endforeach; ?>
+      </div>
+      <div style="margin-top:12px">
+        <?php if ($docsPage > 1): ?><a href="?docs_page=<?= $docsPage - 1 ?>">ก่อนหน้า</a><?php endif; ?>
+        <span> หน้า <?= $docsPage ?> / <?= max(1, (int) ceil($docsCount / 30)) ?> </span>
+        <?php if ($docsPage * 30 < $docsCount): ?><a href="?docs_page=<?= $docsPage + 1 ?>">ถัดไป</a><?php endif; ?>
+      </div>
+    </details>
+    <?php endif; ?>
+
     <?php if (!$selectedRequest): ?>
         <section class="review-empty">ไม่มีคำขอทรานสคริปต์ที่รอตรวจสอบ</section>
     <?php else: ?>
