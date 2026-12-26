@@ -66,6 +66,23 @@ $studentId = (string) $_SESSION['user_id'];
 session_write_close();
 
 try {
+    if (($_GET['preview'] ?? '') === '1') {
+        $plans = $conn->query("SELECT curriculum_id AS id, code, name, total_credits FROM public.curricula WHERE is_template AND status='active' AND level='ม.ปลาย' ORDER BY curriculum_id")->fetchAll(PDO::FETCH_ASSOC);
+        $id = (string) ($_GET['curriculum_id'] ?? ($plans[0]['id'] ?? ''));
+        $courses = [];
+        if ($id !== '' && ctype_digit($id)) {
+            $stmt = $conn->prepare("SELECT COALESCE(c.official_code,c.code) AS code,c.name,c.credits,cc.requirement_type,cc.semesters,cc.course_group,cc.choice_group
+                FROM public.curriculum_courses cc JOIN public.courses c USING(course_id)
+                JOIN public.curricula p USING(curriculum_id)
+                WHERE p.curriculum_id=? AND p.is_template AND p.status='active' AND p.level='ม.ปลาย'
+                ORDER BY cc.curriculum_order NULLS LAST,c.code");
+            $stmt->execute([$id]);
+            $courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($courses as &$course) $course['semesters'] = json_decode((string) $course['semesters'], true) ?: [];
+            unset($course);
+        }
+        dashboardJson(['status' => 'success', 'plans' => $plans, 'curriculum_id' => $id, 'courses' => $courses]);
+    }
     ensureLearningProgressTables($conn);
 
     $studentStmt = $conn->prepare(

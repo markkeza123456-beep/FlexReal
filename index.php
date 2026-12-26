@@ -53,6 +53,41 @@ function hubLessonList(array $lessons): string {
     return $html;
 }
 
+function hubPreviewCard(array $course): string {
+    $type = ($course['requirement_type'] ?? '') === 'required' ? 'วิชาบังคับ' : 'วิชาเลือก';
+    $semesters = json_decode((string) ($course['semesters'] ?? '[]'), true) ?: [];
+    $terms = array_map(static fn($n) => 'ม.' . (4 + intdiv((int) $n - 1, 2)) . '/' . (((int) $n - 1) % 2 + 1), $semesters);
+    return '<article class="card"><div class="course-cover-placeholder"><i class="fa-solid fa-book-open" aria-hidden="true"></i></div>'
+        . '<div class="card-content"><span class="card-tag">' . hubEscape($type) . '</span><h3>' . hubEscape($course['name'])
+        . '</h3><p>' . hubEscape($course['course_group'] ?? '') . '</p><div class="card-meta">'
+        . hubEscape($course['code']) . ' · ' . hubEscape($course['credits']) . ' หน่วยกิต</div><div class="card-meta">'
+        . hubEscape(implode(', ', $terms)) . '</div></div></article>';
+}
+function hubPreviewSection(array $plans, string $planId, array $courses, int $page, int $total): void {
+    if (!$plans) return;
+    echo '<section class="course-section-block"><div class="section-head-row"><h2 class="section-title">รายวิชาตัวอย่าง ม.ปลาย</h2></div>';
+    $selectedName = '';
+    foreach ($plans as $plan) if ((string) $plan['curriculum_id'] === $planId) $selectedName = $plan['name'];
+    echo '<div class="hub-plan-picker"><span class="hub-plan-label" id="hubPlanLabel">แผนการเรียน</span>'
+        . '<details class="hub-plan-dropdown"><summary aria-labelledby="hubPlanLabel hubPlanSelected">'
+        . '<span class="hub-plan-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>'
+        . '<span class="hub-plan-selected" id="hubPlanSelected">' . hubEscape($selectedName) . '</span>'
+        . '<span class="hub-plan-chevron" aria-hidden="true"><i class="fa-solid fa-chevron-down"></i></span></summary>'
+        . '<div class="hub-plan-menu"><div class="hub-plan-menu-heading">เลือกแผนการเรียน</div>';
+    foreach ($plans as $plan) {
+        $current = (string) $plan['curriculum_id'] === $planId;
+        echo '<a class="hub-plan-option' . ($current ? ' is-current' : '') . '" href="index.php?plan_id='
+            . rawurlencode((string) $plan['curriculum_id']) . '"' . ($current ? ' aria-current="true"' : '') . '>'
+            . '<span>' . hubEscape($plan['name']) . '</span>' . ($current ? '<i class="fa-solid fa-check" aria-hidden="true"></i>' : '') . '</a>';
+    }
+    echo '</div></details></div><p class="hub-preview-help">แสดงโครงสร้างตัวอย่าง กรุณาติดต่อเจ้าหน้าที่เพื่อกำหนดหลักสูตรเรียน</p><div class="grid">';
+    foreach ($courses as $course) echo hubPreviewCard($course);
+    echo '</div><div class="hub-preview-pagination"><span>รายการ ' . hubEscape($total ? (($page - 1) * 24 + 1) : 0) . '–' . hubEscape(min($page * 24, $total)) . ' จาก ' . hubEscape($total) . '</span>';
+    if ($page > 1) echo '<a href="index.php?plan_id=' . rawurlencode($planId) . '&amp;plan_page=' . ($page - 1) . '">ก่อนหน้า</a> ';
+    if ($page * 24 < $total) echo '<a href="index.php?plan_id=' . rawurlencode($planId) . '&amp;plan_page=' . ($page + 1) . '">ถัดไป</a>';
+    echo '</div></section>';
+}
+
 $hubRole = strtolower((string) ($_SESSION['role'] ?? ''));
 $hubUserId = (string) ($_SESSION['user_id'] ?? '');
 $hubCourses = [];
@@ -60,6 +95,7 @@ $hubCourse = null;
 $hubLessons = [];
 $hubInstructors = [];
 $hubLoadError = false;
+$hubPlans = []; $hubPreview = []; $hubPlanId = ''; $hubPlanPage = 1; $hubPreviewTotal = 0;
 try {
     require_once __DIR__ . '/config/db.php';
     $courseSql = "SELECT c.course_id, c.code, c.name, c.description, c.image_path, CASE WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('required', 'compulsory', 'mandatory', 'บังคับ', 'วิชาบังคับ') THEN 'compulsory' WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective' ELSE NULL END AS subject_type, (cc.course_id IS NOT NULL) AS in_curriculum, (sc.course_id IS NOT NULL) AS is_enrolled FROM public.courses c LEFT JOIN LATERAL (SELECT curriculum_id FROM public.student_curricula WHERE student_id = :student_id AND status = 'active' ORDER BY enrolled_at DESC LIMIT 1) active_curriculum ON true LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_curriculum.curriculum_id AND cc.course_id = c.course_id LEFT JOIN public.student_courses sc ON sc.course_id = c.course_id AND sc.student_id = :student_id AND sc.status = 'active' WHERE c.status = 'active' ORDER BY (cc.course_id IS NULL), c.name";
@@ -67,6 +103,24 @@ try {
     $studentIdForQuery = $hubRole === 'student' ? $hubUserId : '';
     $courseStatement->execute([':student_id' => $studentIdForQuery]);
     $hubCourses = $courseStatement->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+    $hubPlans = $conn->query("SELECT curriculum_id,name FROM public.curricula WHERE is_template AND status='active' AND level='ม.ปลาย' ORDER BY curriculum_id")->fetchAll(PDO::FETCH_ASSOC);
+    if ($hubPlans) {
+        $validIds = array_map(static fn($p) => (string) $p['curriculum_id'], $hubPlans);
+        $requestedPlan = (string) ($_GET['plan_id'] ?? $validIds[0]);
+        $hubPlanId = in_array($requestedPlan, $validIds, true) ? $requestedPlan : $validIds[0];
+        $count = $conn->prepare('SELECT count(*) FROM public.curriculum_courses WHERE curriculum_id=?');
+        $count->execute([$hubPlanId]);
+        $hubPreviewTotal = (int) $count->fetchColumn();
+        $hubPlanPage = max(1, min((int) ceil(max(1, $hubPreviewTotal) / 24), (int) ($_GET['plan_page'] ?? 1)));
+        $preview = $conn->prepare("SELECT COALESCE(c.official_code,c.code) AS code,c.name,c.credits,cc.requirement_type,cc.semesters,cc.course_group
+            FROM public.curriculum_courses cc JOIN public.courses c USING(course_id)
+            WHERE cc.curriculum_id=? ORDER BY cc.curriculum_order NULLS LAST,c.course_id LIMIT 24 OFFSET ?");
+        $preview->bindValue(1, $hubPlanId);
+        $preview->bindValue(2, ($hubPlanPage - 1) * 24, PDO::PARAM_INT);
+        $preview->execute();
+        $hubPreview = $preview->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     $requestedCourse = trim((string) ($_GET['subject_id'] ?? ''));
     if ($requestedCourse === '' && isset($_GET['course'])) $requestedCourse = trim((string) $_GET['course']);
@@ -121,7 +175,7 @@ $hubClientCourse = $hubCourse ? [
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Flexible Learning Hub</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/css/web.css?v=20261022-pdf-reader-zoom-v1">
+    <link rel="stylesheet" href="assets/css/web.css?v=20261226-hub-plan-picker">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
@@ -198,10 +252,13 @@ $hubClientCourse = $hubCourse ? [
                 </div>
                 <div class="course-carousel">
                     <button class="carousel-control" type="button" aria-label="เลื่อนวิชาที่เรียนไปทางซ้าย" onclick="scrollCourseCarousel('required-course-grid', -1)">‹</button>
-                    <div class="grid" id="required-course-grid"><?php foreach ($hubCourses as $course) if (!empty($course['is_enrolled'])) echo hubCard($course); ?></div>
+                    <div class="grid" id="required-course-grid"><?php foreach ($hubCourses as $course) if (!empty($course['is_enrolled'])) echo hubCard($course); ?><?php if (!array_filter($hubCourses, static fn($c) => !empty($c['is_enrolled']))): ?><p class="course-loading">ยังไม่มีวิชาที่ลงทะเบียน</p><?php endif; ?></div>
                     <button class="carousel-control" type="button" aria-label="เลื่อนวิชาที่เรียนไปทางขวา" onclick="scrollCourseCarousel('required-course-grid', 1)">›</button>
                 </div>
-            </div>
+            <?php if (!$hubDetailActive && $hubPlans && !array_filter($hubCourses, static fn($c) => !empty($c['is_enrolled']))): ?>
+        <?php hubPreviewSection($hubPlans, $hubPlanId, $hubPreview, $hubPlanPage, $hubPreviewTotal); ?>
+    <?php endif; ?>
+    </div>
 
             <div class="course-section-block">
                 <div class="section-head-row">
@@ -209,7 +266,7 @@ $hubClientCourse = $hubCourse ? [
                 </div>
                 <div class="course-carousel">
                     <button class="carousel-control" type="button" aria-label="เลื่อนวิชาที่ยังไม่เรียนไปทางซ้าย" onclick="scrollCourseCarousel('elective-course-grid', -1)">‹</button>
-                    <div class="grid" id="elective-course-grid"><?php foreach ($hubCourses as $course) if (empty($course['is_enrolled'])) echo hubCard($course); ?></div>
+                    <div class="grid" id="elective-course-grid"><?php foreach ($hubCourses as $course) if (empty($course['is_enrolled'])) echo hubCard($course); ?><?php if (!$hubCourses): ?><p class="course-loading">ดูรายวิชาตัวอย่างตามแผนด้านล่าง</p><?php endif; ?></div>
                     <button class="carousel-control" type="button" aria-label="เลื่อนวิชาที่ยังไม่เรียนไปทางขวา" onclick="scrollCourseCarousel('elective-course-grid', 1)">›</button>
                 </div>
             </div>
@@ -370,7 +427,7 @@ $hubClientCourse = $hubCourse ? [
 </footer>
 
 <script>window.FLEXREAL_INITIAL = <?= json_encode(['courses' => $hubClientCourses, 'course' => $hubClientCourse, 'lessons' => $hubLessons, 'instructors' => $hubInstructors], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
-<script src="assets/js/web.js?v=20261225-course-entry-log"></script>
+<script src="assets/js/web.js?v=20261226-hub-plan-picker"></script>
 
 </body>
 </html>

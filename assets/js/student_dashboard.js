@@ -529,6 +529,43 @@ async function submitGraduationRequest() {
     }
 }
 
+async function showCurriculumPreview() {
+    const panel = document.getElementById('curriculumPreview');
+    const select = document.getElementById('previewPlan');
+    const body = document.getElementById('previewCourses');
+    const summary = document.getElementById('previewSummary');
+    if (!panel || !select || !body || !summary) return;
+    let requestNumber = 0;
+    async function loadPlan(id = '') {
+        const current = ++requestNumber;
+        summary.textContent = 'กำลังโหลดรายวิชา...';
+        try {
+            const response = await fetch('student_dashboard_api.php?preview=1' + (id ? '&curriculum_id=' + encodeURIComponent(id) : ''), { credentials: 'same-origin' });
+            const data = await response.json();
+            if (!response.ok || data.status !== 'success') throw new Error('preview');
+            if (current !== requestNumber) return;
+            if (!select.options.length) {
+                (data.plans || []).forEach(plan => select.add(new Option(plan.name, String(plan.id))));
+            }
+            if (!select.options.length) return;
+            panel.hidden = false;
+            select.value = String(data.curriculum_id);
+            body.innerHTML = (data.courses || []).map(course => `<tr>
+                <td>${escapeHtml(course.code)}</td>
+                <td>${escapeHtml(course.name)} ${course.choice_group ? '<small>· ' + escapeHtml(course.choice_group) + '</small>' : ''}</td>
+                <td>${escapeHtml(course.credits)}</td>
+                <td>${escapeHtml((course.semesters || []).map(n => 'ม.' + (4 + Math.floor((Number(n) - 1) / 2)) + '/' + ((Number(n) - 1) % 2 + 1)).join(', '))}</td>
+            </tr>`).join('');
+            summary.textContent = `รายวิชา ${(data.courses || []).length} รายการ · ใช้สำหรับดูตัวอย่าง กรุณาติดต่อเจ้าหน้าที่เพื่อกำหนดแผนเรียน`;
+        } catch (error) {
+            summary.textContent = 'โหลดหลักสูตรตัวอย่างไม่สำเร็จ กรุณาลองอีกครั้ง';
+            panel.hidden = false;
+        }
+    }
+    select.addEventListener('change', () => loadPlan(select.value));
+    await loadPlan();
+}
+
 async function loadDashboardData() {
     const response = await fetch('student_dashboard_api.php', {
         credentials: 'same-origin'
@@ -540,6 +577,7 @@ async function loadDashboardData() {
     }
 
     const registeredCourses = Array.isArray(result.courses) ? result.courses : [];
+    if (!registeredCourses.length) showCurriculumPreview();
     const registeredIds = new Set(registeredCourses.map((course) => String(course.subject_id)));
     const catalogCourses = Array.isArray(result.catalog_courses) ? result.catalog_courses : [];
     const unassignedCourses = catalogCourses

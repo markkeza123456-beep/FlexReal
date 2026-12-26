@@ -240,13 +240,17 @@ try {
                 LEFT JOIN public.staff editor_staff ON editor_staff.user_id = u.updated_by
                 ORDER BY u.user_id DESC
             ');
-            $studentsStmt = $conn->query("SELECT s.user_id::text AS id, s.full_name AS name, s.parent_user_id::text AS parent_id, COALESCE(p.full_name, '') AS parent_name FROM public.students s LEFT JOIN public.parents p ON p.user_id = s.parent_user_id ORDER BY s.full_name, s.user_id");
-            $curriculaStmt = $conn->query("SELECT c.curriculum_id AS id, c.code, c.name, c.level, c.status, c.created_at, c.updated_at, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', creator_staff.first_name, creator_staff.last_name)), ''), creator_user.user_id, '-') AS created_by_name, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', editor_staff.first_name, editor_staff.last_name)), ''), editor_user.user_id, '-') AS updated_by_name FROM public.curricula c LEFT JOIN public.users creator_user ON creator_user.user_id = c.created_by LEFT JOIN public.staff creator_staff ON creator_staff.user_id = c.created_by LEFT JOIN public.users editor_user ON editor_user.user_id = c.updated_by LEFT JOIN public.staff editor_staff ON editor_staff.user_id = c.updated_by ORDER BY c.curriculum_id ASC");
+            $studentsStmt = $conn->query("SELECT s.user_id::text AS id, s.full_name AS name, s.parent_user_id::text AS parent_id, COALESCE(p.full_name, '') AS parent_name,
+                active.curriculum_id, active.name AS curriculum_name FROM public.students s LEFT JOIN public.parents p ON p.user_id = s.parent_user_id
+                LEFT JOIN LATERAL (SELECT c.curriculum_id,c.name FROM public.student_curricula sc JOIN public.curricula c USING(curriculum_id)
+                WHERE sc.student_id=s.user_id AND sc.status='active' ORDER BY sc.enrolled_at DESC LIMIT 1) active ON true
+                ORDER BY s.full_name, s.user_id");
+            $curriculaStmt = $conn->query("SELECT c.curriculum_id AS id, c.code, c.name, c.level, c.status, c.is_template::int AS is_template, c.source_reference, c.total_credits, c.structure_data, c.created_at, c.updated_at, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', creator_staff.first_name, creator_staff.last_name)), ''), creator_user.user_id, '-') AS created_by_name, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', editor_staff.first_name, editor_staff.last_name)), ''), editor_user.user_id, '-') AS updated_by_name FROM public.curricula c LEFT JOIN public.users creator_user ON creator_user.user_id = c.created_by LEFT JOIN public.staff creator_staff ON creator_staff.user_id = c.created_by LEFT JOIN public.users editor_user ON editor_user.user_id = c.updated_by LEFT JOIN public.staff editor_staff ON editor_staff.user_id = c.updated_by ORDER BY c.curriculum_id ASC");
             $subjectsStmt = $conn->query("
                 SELECT c.course_id AS id, c.code, c.name, c.credits AS credit, c.description, c.image_path,
                        COALESCE(STRING_AGG(DISTINCT ct.teacher_id::text, ','), '') AS teacher_ids,
                        COALESCE(STRING_AGG(DISTINCT t.full_name, ', '), 'ยังไม่มีผู้ดูแล') AS teacher_name,
-                       c.subject_type AS type, c.subject_type AS category, c.created_at, c.updated_at,
+                       c.subject_type AS type, c.subject_type AS category, c.learning_strand, c.official_code, c.created_at, c.updated_at,
                        COALESCE(NULLIF(TRIM(CONCAT_WS(' ', creator_staff.first_name, creator_staff.last_name)), ''), creator_user.user_id, '-') AS created_by_name,
                        COALESCE(NULLIF(TRIM(CONCAT_WS(' ', editor_staff.first_name, editor_staff.last_name)), ''), editor_user.user_id, '-') AS updated_by_name
                 FROM public.courses c
@@ -467,6 +471,11 @@ try {
 
         case 'saveSubject':
             $subjectId = $_POST['id'] ?? '';
+            if ($subjectId !== '') {
+                $protected = $conn->prepare('SELECT 1 FROM public.curriculum_courses cc JOIN public.curricula c USING (curriculum_id) WHERE cc.course_id = ? AND c.is_template LIMIT 1');
+                $protected->execute([$subjectId]);
+                if ($protected->fetchColumn()) { jsonResponse(['status' => 'error', 'message' => 'กรุณาคัดลอกหลักสูตรต้นแบบก่อนแก้ไขวิชา'], 409); }
+            }
             $subjectCode = postValue('code');
             if ($subjectCode === '') {
                 jsonResponse(['status' => 'error', 'message' => 'กรุณากรอกรหัสวิชา'], 400);
@@ -503,17 +512,17 @@ try {
             $subjectType = in_array($requestedType, ['required', 'compulsory'], true) ? 'compulsory' : 'elective';
             $imagePath = uploadCourseCover();
             $actorId = (string) $_SESSION['user_id'];
-            $params = [':code' => $subjectCode, ':name' => postValue('name'), ':credit' => (int) postValue('credit', '0'), ':subject_type' => $subjectType, ':description' => postValue('description') ?: null, ':image_path' => $imagePath, ':updated_by' => $actorId];
+            $params = [':code' => $subjectCode, ':name' => postValue('name'), ':credit' => (float) postValue('credit', '0'), ':subject_type' => $subjectType, ':description' => postValue('description') ?: null, ':image_path' => $imagePath, ':updated_by' => $actorId, ':learning_strand' => postValue('learning_strand') ?: null];
 
             if (!empty($subjectId)) {
                 $params[':id'] = $subjectId;
                 $statement = $conn->prepare("
-                    UPDATE public.courses SET code = :code, name = :name, credits = :credit, description = :description, image_path = COALESCE(:image_path, image_path), subject_type = :subject_type, updated_by = :updated_by, updated_at = NOW() WHERE course_id = :id
+                    UPDATE public.courses SET code = :code, name = :name, credits = :credit, description = :description, image_path = COALESCE(:image_path, image_path), subject_type = :subject_type, learning_strand = :learning_strand, updated_by = :updated_by, updated_at = NOW() WHERE course_id = :id
                 ");
             } else {
                 $params[':created_by'] = $actorId;
                 $statement = $conn->prepare("
-                    INSERT INTO public.courses (code, name, credits, description, image_path, subject_type, created_by, updated_by) VALUES (:code, :name, :credit, :description, :image_path, :subject_type, :created_by, :updated_by) RETURNING course_id
+                    INSERT INTO public.courses (code, name, credits, description, image_path, subject_type, learning_strand, created_by, updated_by) VALUES (:code, :name, :credit, :description, :image_path, :subject_type, :learning_strand, :created_by, :updated_by) RETURNING course_id
                 ");
             }
             $conn->beginTransaction();
@@ -534,6 +543,13 @@ try {
             $subjectId = trim((string) ($_POST['id'] ?? ''));
             if ($subjectId === '') { jsonResponse(['status' => 'error', 'message' => 'Missing ID'], 400); }
 
+            $protected = $conn->prepare('SELECT 1 FROM public.curriculum_courses cc JOIN public.curricula c USING (curriculum_id) WHERE cc.course_id = ? AND c.is_template LIMIT 1');
+            $protected->execute([$subjectId]);
+            if ($protected->fetchColumn()) { jsonResponse(['status' => 'error', 'message' => 'ลบวิชาในหลักสูตรต้นแบบไม่ได้'], 409); }
+
+            $enrolled = $conn->prepare('SELECT 1 FROM public.student_courses WHERE course_id = ? LIMIT 1');
+            $enrolled->execute([$subjectId]);
+            if ($enrolled->fetchColumn()) { jsonResponse(['status' => 'error', 'message' => 'รายวิชานี้มีนักเรียนลงทะเบียนแล้ว กรุณาเก็บประวัติการเรียนไว้'], 409); }
             $conn->beginTransaction();
             $exists = $conn->prepare('SELECT image_path FROM public.courses WHERE course_id = :id FOR UPDATE');
             $exists->execute([':id' => $subjectId]);
@@ -571,20 +587,27 @@ try {
         case 'getCurriculumSubjects':
             $curriculumId = $_GET['curriculum_id'] ?? '';
             if (empty($curriculumId)) { jsonResponse(['status' => 'error', 'message' => 'Missing ID'], 400); }
-            $allSubjectsStmt = $conn->query("SELECT course_id AS id, code, name FROM public.courses ORDER BY code ASC NULLS LAST, course_id ASC");
-            $selectedStmt = $conn->prepare("SELECT course_id, requirement_type FROM public.curriculum_courses WHERE curriculum_id = :id ORDER BY course_id");
+            $allSubjectsStmt = $conn->prepare("SELECT c.course_id AS id, c.code, c.official_code, c.name, c.credits, c.learning_strand FROM public.courses c
+                WHERE NOT EXISTS (SELECT 1 FROM public.curriculum_courses cc JOIN public.curricula u USING (curriculum_id) WHERE cc.course_id=c.course_id AND u.is_template)
+                   OR EXISTS (SELECT 1 FROM public.curriculum_courses cc WHERE cc.course_id=c.course_id AND cc.curriculum_id=?)
+                ORDER BY c.code ASC NULLS LAST, c.course_id ASC");
+            $allSubjectsStmt->execute([$curriculumId]);
+            $selectedStmt = $conn->prepare("SELECT course_id, requirement_type, semesters, course_group, choice_group FROM public.curriculum_courses WHERE curriculum_id = :id ORDER BY curriculum_order NULLS LAST, course_id");
             $selectedStmt->execute([':id' => $curriculumId]);
             $selectedRows = $selectedStmt->fetchAll(PDO::FETCH_ASSOC);
             $selectedTypes = [];
-            foreach ($selectedRows as $selectedRow) {
+            foreach ($selectedRows as &$selectedRow) {
+                $selectedRow['semesters'] = json_decode((string) $selectedRow['semesters'], true) ?: [];
                 $selectedTypes[(string) $selectedRow['course_id']] = $selectedRow['requirement_type'] === 'required' ? 'compulsory' : 'elective';
             }
+            unset($selectedRow);
             jsonResponse([
                 'status' => 'success',
                 'curriculum_id' => (string) $curriculumId,
                 'subjects' => fetchAllRows($allSubjectsStmt),
                 'selected' => array_column($selectedRows, 'course_id'),
                 'selected_types' => $selectedTypes,
+                'placements' => array_column($selectedRows, null, 'course_id'),
             ]);
             break;
 
@@ -592,6 +615,16 @@ try {
             $curriculumId = trim((string) ($_POST['curriculum_id'] ?? ''));
             $subjectIds = isset($_POST['subjects']) ? json_decode($_POST['subjects'], true) : [];
             if ($curriculumId === '' || !ctype_digit($curriculumId) || !is_array($subjectIds)) { jsonResponse(['status' => 'error', 'message' => 'ข้อมูลหลักสูตรหรือรายวิชาไม่ถูกต้อง'], 400); }
+            $protected = $conn->prepare('SELECT 1 FROM public.curricula WHERE curriculum_id = ? AND is_template');
+            $protected->execute([$curriculumId]);
+            if ($protected->fetchColumn()) { jsonResponse(['status' => 'error', 'message' => 'กรุณาคัดลอกหลักสูตรต้นแบบก่อนแก้ไข'], 409); }
+            $templateCourse = $conn->prepare('SELECT 1 FROM public.curriculum_courses cc JOIN public.curricula u USING (curriculum_id) WHERE cc.course_id = ? AND u.is_template LIMIT 1');
+            foreach ($subjectIds as $selection) {
+                $sid = is_array($selection) ? ($selection['id'] ?? '') : $selection;
+                if (!ctype_digit((string) $sid)) continue;
+                $templateCourse->execute([$sid]);
+                if ($templateCourse->fetchColumn()) { jsonResponse(['status' => 'error', 'message' => 'กรุณาคัดลอกหลักสูตรต้นแบบเพื่อใช้รายวิชา'], 409); }
+            }
             $conn->beginTransaction();
             try {
                 $actorId = (string) $_SESSION['user_id'];
@@ -627,15 +660,70 @@ try {
             } catch (Exception $e) { $conn->rollBack(); throw $e; }
             break;
 
+        case 'assignStudentCurriculum':
+            $studentId = postValue('student_id');
+            $curriculumId = postValue('curriculum_id');
+            if ($studentId === '' || !ctype_digit($curriculumId)) { jsonResponse(['status' => 'error', 'message' => 'กรุณาเลือกนักเรียนและหลักสูตร'], 400); }
+            $conn->beginTransaction();
+            $student = $conn->prepare('SELECT 1 FROM public.students WHERE user_id=? FOR UPDATE');
+            $student->execute([$studentId]);
+            if (!$student->fetchColumn()) { $conn->rollBack(); jsonResponse(['status' => 'error', 'message' => 'ไม่พบนักเรียน'], 404); }
+            $plan = $conn->prepare("SELECT 1 FROM public.curricula WHERE curriculum_id=? AND status='active' AND NOT is_template FOR SHARE");
+            $plan->execute([$curriculumId]);
+            if (!$plan->fetchColumn()) { $conn->rollBack(); jsonResponse(['status' => 'error', 'message' => 'กรุณาคัดลอกและเปิดใช้งานหลักสูตรก่อน'], 409); }
+            $existing = $conn->prepare("SELECT curriculum_id FROM public.student_curricula WHERE student_id=? AND status='active' LIMIT 1");
+            $existing->execute([$studentId]);
+            $current = $existing->fetchColumn();
+            if ($current !== false) { $conn->rollBack(); jsonResponse(['status' => 'error', 'message' => 'นักเรียนมีหลักสูตรที่ใช้งานอยู่แล้ว'], 409); }
+            $conn->prepare('INSERT INTO public.student_curricula (student_id,curriculum_id) VALUES (?,?) ON CONFLICT (student_id,curriculum_id) DO UPDATE SET status=EXCLUDED.status,completed_at=NULL')->execute([$studentId,$curriculumId]);
+            $conn->prepare("INSERT INTO public.student_courses (student_id,course_id)
+                SELECT ?,course_id FROM public.curriculum_courses WHERE curriculum_id=? AND requirement_type='required'
+                ON CONFLICT (student_id,course_id) DO NOTHING")->execute([$studentId,$curriculumId]);
+            $conn->commit();
+            jsonResponse(['status' => 'success']);
+            break;
+
+        case 'copyCurriculumTemplate':
+            $templateId = postValue('id');
+            $name = postValue('name');
+            if (!ctype_digit($templateId) || $name === '') { jsonResponse(['status' => 'error', 'message' => 'กรุณาระบุหลักสูตรและชื่อสำเนา'], 400); }
+            $conn->beginTransaction();
+            $template = $conn->prepare('SELECT * FROM public.curricula WHERE curriculum_id = ? AND is_template FOR SHARE');
+            $template->execute([$templateId]);
+            $source = $template->fetch(PDO::FETCH_ASSOC);
+            if (!$source) { $conn->rollBack(); jsonResponse(['status' => 'error', 'message' => 'ไม่พบหลักสูตรต้นแบบ'], 404); }
+            $suffix = strtoupper(bin2hex(random_bytes(5)));
+            $actor = (string) $_SESSION['user_id'];
+            $copy = $conn->prepare("INSERT INTO public.curricula (code,name,level,total_credits,status,is_template,source_reference,structure_data,created_by,updated_by) VALUES (?,?,?,?,'draft',false,?,?::jsonb,?,?) RETURNING curriculum_id");
+            $copy->execute(['CUR-'.$suffix,$name,$source['level'],$source['total_credits'],$source['source_reference'],$source['structure_data'],$actor,$actor]);
+            $newId = $copy->fetchColumn();
+            $add = $conn->prepare("INSERT INTO public.courses (code,official_code,name,credits,description,learning_strand,subject_type,status,created_by,updated_by)
+                SELECT c.code || ?, COALESCE(c.official_code,c.code),c.name,c.credits,c.description,c.learning_strand,c.subject_type,'draft',?,?
+                FROM public.curriculum_courses cc JOIN public.courses c USING(course_id) WHERE cc.curriculum_id = ?");
+            $add->execute(['-'.$suffix,$actor,$actor,$templateId]);
+            $link = $conn->prepare("INSERT INTO public.curriculum_courses (curriculum_id,course_id,requirement_type,curriculum_order,semesters,course_group,choice_group)
+                SELECT ?, copied.course_id,cc.requirement_type,cc.curriculum_order,cc.semesters,cc.course_group,cc.choice_group
+                FROM public.curriculum_courses cc JOIN public.courses original ON original.course_id=cc.course_id
+                JOIN public.courses copied ON copied.code=original.code || ? WHERE cc.curriculum_id = ?");
+            $link->execute([$newId,'-'.$suffix,$templateId]);
+            $conn->commit();
+            jsonResponse(['status' => 'success', 'curriculum_id' => $newId]);
+            break;
+
         case 'saveCurriculum':
             $curriculumId = $_POST['id'] ?? '';
+            if ($curriculumId !== '') {
+                $protected = $conn->prepare('SELECT 1 FROM public.curricula WHERE curriculum_id = ? AND is_template');
+                $protected->execute([$curriculumId]);
+                if ($protected->fetchColumn()) { jsonResponse(['status' => 'error', 'message' => 'กรุณาคัดลอกหลักสูตรต้นแบบก่อนแก้ไข'], 409); }
+            }
             $code = strtoupper(postValue('code'));
             $name = postValue('name');
             $status = postValue('status', 'active');
             if ($status === 'inactive') { $status = 'archived'; }
             if ($code === '' || $name === '') { jsonResponse(['status' => 'error', 'message' => 'กรุณากรอกรหัสและชื่อหลักสูตร'], 400); }
             if (!in_array($status, ['draft', 'active', 'archived'], true)) { jsonResponse(['status' => 'error', 'message' => 'สถานะหลักสูตรไม่ถูกต้อง'], 400); }
-            $duplicate = $conn->prepare('SELECT 1 FROM public.curricula WHERE code = :code AND curriculum_id <> COALESCE(NULLIF(:id, \'\')::bigint, 0)');
+            $duplicate = $conn->prepare("SELECT 1 FROM public.curricula WHERE code = :code AND curriculum_id <> COALESCE(NULLIF(:id, '')::bigint, 0)");
             $duplicate->execute([':code' => $code, ':id' => (string) $curriculumId]);
             if ($duplicate->fetchColumn()) { jsonResponse(['status' => 'error', 'message' => 'รหัสหลักสูตรนี้มีอยู่แล้ว กรุณาใช้รหัสอื่น หรือเลือกแก้ไขหลักสูตรเดิม'], 409); }
             $actorId = (string) $_SESSION['user_id'];
@@ -647,7 +735,12 @@ try {
                 $params[':created_by'] = $actorId;
                 $statement = $conn->prepare("INSERT INTO public.curricula (code, name, level, status, created_by, updated_by) VALUES (:code, :name, :level, :status, :created_by, :updated_by)");
             }
+            $conn->beginTransaction();
             $statement->execute($params);
+            if ($status === 'active' && $curriculumId !== '') {
+                $conn->prepare("UPDATE public.courses SET status = 'active', updated_at = NOW() WHERE status = 'draft' AND course_id IN (SELECT course_id FROM public.curriculum_courses WHERE curriculum_id = ?)")->execute([$curriculumId]);
+            }
+            $conn->commit();
             jsonResponse(['status' => 'success']);
             break;
 
@@ -656,22 +749,19 @@ try {
             if ($curriculumId === '') { jsonResponse(['status' => 'error', 'message' => 'Missing ID'], 400); }
 
             $conn->beginTransaction();
-            $exists = $conn->prepare('SELECT 1 FROM public.curricula WHERE curriculum_id = :id FOR UPDATE');
-            $exists->execute([':id' => $curriculumId]);
-            if (!$exists->fetchColumn()) {
-                $conn->rollBack();
-                jsonResponse(['status' => 'error', 'message' => 'ไม่พบหลักสูตรที่ต้องการลบ'], 404);
+            $exists = $conn->prepare('SELECT is_template::int FROM public.curricula WHERE curriculum_id = ? FOR UPDATE');
+            $exists->execute([$curriculumId]);
+            $template = $exists->fetchColumn();
+            if ($template === false || (int) $template === 1) {
+                $conn->rollBack(); jsonResponse(['status' => 'error', 'message' => 'ไม่พบหลักสูตรหรือเป็นหลักสูตรต้นแบบ'], 409);
             }
-
-            $conn->prepare('DELETE FROM public.transcript_request_lessons WHERE request_id IN (SELECT tr.request_id FROM public.transcript_requests tr JOIN public.students s ON s.user_id = tr.student_id JOIN public.student_curricula sc ON sc.student_id = s.user_id WHERE sc.curriculum_id = :id)')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.transcript_requests WHERE student_id IN (SELECT student_id FROM public.student_curricula WHERE curriculum_id = :id)')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.lesson_progress WHERE student_id IN (SELECT student_id FROM public.student_curricula WHERE curriculum_id = :id)')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.quiz_attempt_answers WHERE attempt_id IN (SELECT attempt_id FROM public.quiz_attempts WHERE student_id IN (SELECT student_id FROM public.student_curricula WHERE curriculum_id = :id))')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.quiz_attempts WHERE student_id IN (SELECT student_id FROM public.student_curricula WHERE curriculum_id = :id)')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.quiz_attempt_sessions WHERE student_id IN (SELECT student_id FROM public.student_curricula WHERE curriculum_id = :id)')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.student_curricula WHERE curriculum_id = :id')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.curriculum_courses WHERE curriculum_id = :id')->execute([':id' => $curriculumId]);
-            $conn->prepare('DELETE FROM public.curricula WHERE curriculum_id = :id')->execute([':id' => $curriculumId]);
+            $enrolled = $conn->prepare('SELECT 1 FROM public.student_curricula WHERE curriculum_id = ? LIMIT 1');
+            $enrolled->execute([$curriculumId]);
+            if ($enrolled->fetchColumn()) {
+                $conn->rollBack(); jsonResponse(['status' => 'error', 'message' => 'หลักสูตรนี้มีนักเรียนลงทะเบียนแล้ว กรุณาปิดใช้งานแทน'], 409);
+            }
+            $conn->prepare('DELETE FROM public.curriculum_courses WHERE curriculum_id = ?')->execute([$curriculumId]);
+            $conn->prepare('DELETE FROM public.curricula WHERE curriculum_id = ?')->execute([$curriculumId]);
             $conn->commit();
             jsonResponse(['status' => 'success']);
             break;

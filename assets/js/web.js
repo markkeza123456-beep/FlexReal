@@ -1731,3 +1731,18 @@ document.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('pageshow', event => {
     if (event.persisted) window.location.reload();
 });
+
+// Close the curriculum selector when focus or a pointer moves outside it.
+document.addEventListener('click', event => {
+    document.querySelectorAll('.hub-plan-dropdown[open]').forEach(dropdown => {
+        if (!dropdown.contains(event.target)) dropdown.open = false;
+    });
+});
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const dropdown = document.querySelector('.hub-plan-dropdown[open]');
+    if (dropdown) {
+        dropdown.open = false;
+        dropdown.querySelector('summary')?.focus();
+    }
+});

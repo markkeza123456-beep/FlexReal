@@ -114,6 +114,16 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                             <input type="search" id="courseSearch" placeholder="ค้นหาวิชาเรียน...">
                         </div>
                     </div>
+                    <section id="curriculumPreview" hidden style="margin:16px 0;padding:16px;border:1px solid #ddd;border-radius:12px">
+                        <h3>ดูรายวิชาตัวอย่าง ม.ปลาย</h3>
+                        <p>ยังไม่มีหลักสูตรที่กำหนดให้บัญชีนี้ เลือกแผนเพื่อดูรายวิชาและหน่วยกิตได้</p>
+                        <label for="previewPlan">แผนการเรียน</label>
+                        <select id="previewPlan" style="max-width:100%;padding:8px"></select>
+                        <p id="previewSummary" role="status"></p>
+                        <div style="max-height:420px;overflow:auto">
+                            <table class="data-table"><thead><tr><th>รหัส</th><th>รายวิชา</th><th>หน่วยกิต</th><th>ภาคเรียน</th></tr></thead><tbody id="previewCourses"></tbody></table>
+                        </div>
+                    </section>
                     <section class="resume-learning-card" id="resumeLearningCard" aria-live="polite" hidden></section>
                     <div class="table-responsive">
                         <table class="data-table course-progress-table">
@@ -261,7 +271,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261225-resume-progress-filter-v1"></script>
+    <script src="assets/js/student_dashboard.js?v=20261226-curriculum-preview"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

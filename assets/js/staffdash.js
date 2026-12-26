@@ -567,8 +567,53 @@
     document.getElementById('mf-role').value = member.roleValue || 'student';
     document.getElementById('mf-status').value = member.status;
     renderParentStudentOptions(member);
+    renderStudentCurriculum(member);
     goTo('member-edit');
   };
+
+  function renderStudentCurriculum(member) {
+    const card = document.getElementById('studentCurriculumCard');
+    const select = document.getElementById('mf-student-curriculum');
+    const hint = document.getElementById('studentCurriculumHint');
+    const button = document.getElementById('assignStudentCurriculum');
+    if (!card || !select || !hint || !button) return;
+    card.hidden = member?.roleValue !== 'student';
+    if (card.hidden) return;
+    const student = students.find(item => String(item.id) === String(member.id));
+    const available = curricula.filter(plan => !Number(plan.is_template) && plan.status === 'active');
+    select.replaceChildren(new Option('เลือกหลักสูตร', ''));
+    available.forEach(plan => select.add(new Option(plan.name, String(plan.id))));
+    const assigned = Boolean(student?.curriculum_id);
+    select.disabled = assigned || !available.length;
+    button.disabled = assigned || !available.length;
+    if (assigned) {
+      select.value = String(student.curriculum_id);
+      hint.textContent = 'หลักสูตรปัจจุบัน · ' + (student.curriculum_name || '');
+    } else {
+      hint.textContent = available.length ? 'เลือกแผนที่ตรงกับนักเรียนก่อนกำหนด' : 'คัดลอกหลักสูตรต้นแบบและเปิดใช้งานก่อน';
+    }
+  }
+
+  document.getElementById('assignStudentCurriculum')?.addEventListener('click', async () => {
+    const studentId = document.getElementById('mf-id').value;
+    const curriculumId = document.getElementById('mf-student-curriculum').value;
+    if (!studentId || !curriculumId) { showToast('กรุณาเลือกหลักสูตร', 'error'); return; }
+    const form = new FormData();
+    form.append('action', 'assignStudentCurriculum');
+    form.append('student_id', studentId);
+    form.append('curriculum_id', curriculumId);
+    const button = document.getElementById('assignStudentCurriculum');
+    button.disabled = true;
+    try {
+      await fetchJson('api_staff.php', { method: 'POST', body: form });
+      await loadData();
+      renderStudentCurriculum(members.find(item => String(item.id) === String(studentId)));
+      showToast('กำหนดหลักสูตรให้นักเรียนแล้ว', 'success');
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message || 'กำหนดหลักสูตรไม่สำเร็จ', 'error');
+    }
+  });
 
   function renderParentStudentOptions(member) {
     const card = document.getElementById('parentStudentCard');
@@ -663,7 +708,7 @@
       ? curricula.map(curriculum => `
         <tr>
           <td class="mono">${curriculum.code || curriculum.id}</td>
-          <td>${curriculum.name}</td>
+          <td>${escapeHtml(curriculum.name)} ${Number(curriculum.is_template) ? '<span class="badge active">ต้นแบบ</span>' : ''}</td>
           <td>${curriculum.level || 'ม.ปลาย'}</td>
           <td><span class="badge ${curriculum.status === 'active' ? 'active' : 'draft'}">${curriculum.status || 'active'}</span></td>
           <td>${escapeHtml(curriculum.created_by_name || '-')}</td>
@@ -672,9 +717,12 @@
           <td>${formatRegistrationDate(curriculum.updated_at)}</td>
           <td>
             <div class="action-btns">
-              <button type="button" class="btn-icon" style="color:var(--blue); border-color:var(--border);" onclick="manageCurriculumSubjects('${curriculum.id}', '${curriculum.name}')" title="จัดการวิชาเข้าหลักสูตร">จัดการ</button>
-              <button type="button" class="btn-icon edit" onclick="editCurriculum('${curriculum.id}')">แก้ไข</button>
-              <button type="button" class="btn-icon del" onclick="deleteCurriculum('${curriculum.id}')">ลบ</button>
+              ${Number(curriculum.is_template)
+                ? `<button type="button" class="btn-icon" onclick="manageCurriculumSubjects('${curriculum.id}', '')">ดูวิชา</button>
+                   <button type="button" class="btn-icon edit" onclick="copyCurriculumTemplate('${curriculum.id}')">คัดลอกหลักสูตร</button>`
+                : `<button type="button" class="btn-icon" onclick="manageCurriculumSubjects('${curriculum.id}', '')">จัดการวิชา</button>`}
+              ${Number(curriculum.is_template) ? '' : `<button type="button" class="btn-icon edit" onclick="editCurriculum('${curriculum.id}')">แก้ไข</button>
+              <button type="button" class="btn-icon del" onclick="deleteCurriculum('${curriculum.id}')">ลบ</button>`}
             </div>
           </td>
         </tr>
@@ -695,6 +743,24 @@
     document.getElementById('curriculumForm').reset();
     document.getElementById('cf-id').value = '';
   });
+
+  window.copyCurriculumTemplate = async id => {
+    const source = curricula.find(item => String(item.id) === String(id));
+    if (!source) return;
+    const name = window.prompt('ชื่อหลักสูตรของโรงเรียน', source.name + ' (สำเนา)');
+    if (!name || !name.trim()) return;
+    const form = new FormData();
+    form.append('action', 'copyCurriculumTemplate');
+    form.append('id', id);
+    form.append('name', name.trim());
+    try {
+      await fetchJson('api_staff.php', { method: 'POST', body: form });
+      showToast('คัดลอกเป็นฉบับร่างแล้ว สามารถแก้ไขรายวิชาได้', 'success');
+      await loadData();
+    } catch (error) {
+      showToast(error.message || 'คัดลอกหลักสูตรไม่สำเร็จ', 'error');
+    }
+  };
 
   window.editCurriculum = id => {
     const curriculum = curricula.find(item => String(item.id) === String(id));
@@ -792,9 +858,9 @@
         const typeLabel = type === 'varies' ? 'เลือกหลักสูตร' : isCompulsory ? 'วิชาบังคับ' : 'วิชาเลือก';
         return `
         <tr>
-          <td class="mono">${escapeHtml(subject.code)}</td>
+          <td class="mono">${escapeHtml(subject.official_code || subject.code)}</td>
           <td>${escapeHtml(subject.name)}</td>
-          <td><span class="badge ${type === 'varies' ? '' : isCompulsory ? 'compulsory' : 'elective'}">${typeLabel}</span></td>
+          <td><span class="badge ${type === 'varies' ? '' : isCompulsory ? 'compulsory' : 'elective'}">${typeLabel}</span> · ${escapeHtml(subject.credit)} หน่วยกิต</td>
           <td style="color:var(--orange); font-weight:500;">${escapeHtml(subject.teacher_name || 'ยังไม่มีผู้ดูแล')}</td>
           <td>${escapeHtml(subject.created_by_name || '-')}</td>
           <td>${escapeHtml(subject.updated_by_name || subject.created_by_name || '-')}</td>
@@ -845,6 +911,7 @@
       : effectiveType;
     document.getElementById('sf-type').value = formType === 'compulsory' ? 'required' : 'elective';
     document.getElementById('sf-description').value = subject.description || '';
+    document.getElementById('sf-strand').value = subject.learning_strand || '';
     document.getElementById('sf-image').value = '';
     document.getElementById('sf-image-name').textContent = subject.image_path ? 'ใช้รูปปกเดิม' : 'ยังไม่ได้เลือกไฟล์';
     const preview = document.getElementById('sf-image-preview');
@@ -881,6 +948,7 @@
     formData.append('credit', document.getElementById('sf-credit').value);
     formData.append('type', document.getElementById('sf-type').value);
     formData.append('description', document.getElementById('sf-description').value);
+    formData.append('learning_strand', document.getElementById('sf-strand').value);
     const courseImage = document.getElementById('sf-image').files?.[0];
     if (courseImage) formData.append('course_image', courseImage);
 
@@ -1086,22 +1154,27 @@
 
 
   window.manageCurriculumSubjects = async (id, name) => {
+    name = name || curricula.find(item => String(item.id) === String(id))?.name || '';
     document.getElementById('csTitle').textContent = `จัดการวิชา: ${name}`;
     document.getElementById('cs-curriculum-id').value = id;
 
     try {
       const data = await fetchJson(`api_staff.php?action=getCurriculumSubjects&curriculum_id=${encodeURIComponent(id)}`);
       const listContainer = document.getElementById('cs-subject-list');
+      const readOnly = Number(curricula.find(item => String(item.id) === String(id))?.is_template) === 1;
+      document.querySelector('#csForm button[type="submit"]').hidden = readOnly;
+      const visible = readOnly ? data.subjects.filter(sub => data.selected.some(id => String(id) === String(sub.id))) : data.subjects;
 
-      if (!data.subjects || data.subjects.length === 0) {
+      if (!visible.length) {
          listContainer.innerHTML = '<p style="color:var(--text-secondary); text-align:center; padding: 20px;">ยังไม่มีรายวิชาในระบบ กรุณาไปเพิ่มรายวิชาก่อนครับ</p>';
       } else {
-         listContainer.innerHTML = data.subjects.map(sub => {
+         listContainer.innerHTML = visible.map(sub => {
             const isChecked = Array.isArray(data.selected) && data.selected.some(id => String(id) === String(sub.id)) ? 'checked' : '';
             const mappedType = data.selected_types?.[String(sub.id)] || '';
             return `
               <div class="curriculum-subject-row" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px; border-radius:10px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,107,26,0.05)'" onmouseout="this.style.background='transparent'">
-                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:240px"><input type="checkbox" name="curriculum_subjects[]" value="${escapeHtml(sub.id)}" ${isChecked} style="width:18px; height:18px; accent-color:var(--orange); cursor:pointer;"><span><strong style="color:var(--orange);">${escapeHtml(sub.code || sub.id)}</strong> - ${escapeHtml(sub.name)}</span></label>
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:240px"><input type="checkbox" name="curriculum_subjects[]" value="${escapeHtml(sub.id)}" ${isChecked} style="width:18px; height:18px; accent-color:var(--orange); cursor:pointer;"><span><strong style="color:var(--orange);">${escapeHtml(sub.official_code || sub.code || sub.id)}</strong> - ${escapeHtml(sub.name)} · ${escapeHtml(sub.credits)} หน่วยกิต
+                  ${data.placements?.[String(sub.id)] ? `<small> · ภาคเรียน ${escapeHtml((data.placements[String(sub.id)].semesters || []).join(', '))} ${escapeHtml(data.placements[String(sub.id)].choice_group || '')}</small>` : ''}</span></label>
                 <select name="curriculum_subject_type[${escapeHtml(sub.id)}]" aria-label="ประเภทวิชาในหลักสูตรสำหรับ ${escapeHtml(sub.name)}" style="min-width:145px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);">
                   <option value="" ${mappedType === '' ? 'selected' : ''}>เลือกประเภทวิชา</option>
                   <option value="compulsory" ${mappedType === 'compulsory' ? 'selected' : ''}>วิชาบังคับ</option>
@@ -1111,6 +1184,7 @@
             `;
          }).join('');
       }
+      if (readOnly) listContainer.querySelectorAll('input, select').forEach(el => { el.disabled = true; });
       goTo('curriculum-subjects');
     } catch (error) {
       showToast(error.message || 'ไม่สามารถโหลดข้อมูลรายวิชาได้', 'error');
