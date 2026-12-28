@@ -49,7 +49,7 @@ function formatTeacherEditDate(?string $value): string {
 $teacherId = (string) $_SESSION['user_id'];
 $requestedSubjectId = trim((string) ($_GET['subject_id'] ?? ''));
 
-$canAccessTransferApproval = false;
+$canAccessGraduationApproval = false;
 try {
     $transferPermissionStmt = $conn->prepare(
         'SELECT EXISTS (
@@ -58,7 +58,7 @@ try {
         )'
     );
     $transferPermissionStmt->execute([':teacher_id' => $teacherId]);
-    $canAccessTransferApproval = (bool) $transferPermissionStmt->fetchColumn();
+    $canAccessGraduationApproval = (bool) $transferPermissionStmt->fetchColumn();
 } catch (Throwable $e) {
     error_log('Teacher transfer permission lookup failed: ' . $e->getMessage());
 }
@@ -438,8 +438,8 @@ $stats = [
         </div>
         <a href="#" onclick="return window.activateTeacherView('lessons')" class="nav-item" data-view="lessons"><span class="nav-icon"></span><span>บทเรียน</span></a>
         <a href="#" onclick="return window.activateTeacherView('reports')" class="nav-item" data-view="reports"><span class="nav-icon"></span><span>ออกรายงาน</span></a>
-        <?php if ($canAccessTransferApproval): ?>
-        <a href="review_transcript.php" class="nav-item"><span class="nav-icon"></span><span>ตรวจทรานสคริปต์</span></a>
+        <a href="review_transcript.php" class="nav-item"><span class="nav-icon"></span><span>อนุมัติเทียบโอน</span></a>
+        <?php if ($canAccessGraduationApproval): ?>
         <a href="#" onclick="return window.activateTeacherView('graduation')" class="nav-item" data-view="graduation"><span class="nav-icon"></span><span>อนุมัติจบการศึกษา</span></a>
         <?php endif; ?>
     </nav>
@@ -1127,7 +1127,7 @@ $stats = [
         </div>
     </div>
 
-    <?php if ($canAccessTransferApproval): ?>
+    <?php if ($canAccessGraduationApproval): ?>
     <div id="view-graduation" class="page-view teacher-graduation-view" style="display:none">
         <header class="topbar"><div class="topbar-left"><h1 class="page-title">อนุมัติจบการศึกษา</h1><span class="page-sub">ตรวจสอบผลการเรียนและออกใบสรุปผลการเรียน PDF</span></div></header>
         <div id="teacherGraduationMessage" class="teacher-graduation-message" role="status">กำลังโหลดคำขอ...</div>
@@ -1631,7 +1631,7 @@ document.getElementById('studentDetailModal').addEventListener('click', function
 
     <script src="assets/js/teacherdash.js?v=20261028-teacher-lesson-media-v2"></script>
     <script src="assets/js/learning_progress_report.js?v=20261225-course-filter-v2"></script>
-<?php if ($canAccessTransferApproval): ?>
+<?php if ($canAccessGraduationApproval): ?>
     <script src="assets/js/teacher_graduation.js?v=20261022-graduation-status-colors"></script>
 <?php endif; ?>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>

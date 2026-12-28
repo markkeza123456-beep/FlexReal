@@ -56,10 +56,6 @@ try {
     }
 
     $role = strtolower((string) $user['actual_role']);
-    if ($role === 'student' && !empty($user['student_level'])) {
-        assignCurriculumAndEnrollRequiredSubjects($conn, (string) $user['user_id'], (string) $user['student_level']);
-    }
-
     session_regenerate_id(true);
     $_SESSION['user_id'] = $user['user_id'];
     $_SESSION['role'] = $role;

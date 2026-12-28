@@ -1206,3 +1206,145 @@ body.learning-guide-open { min-width: 0; overflow-x: hidden; }
   body.landing-page .navbar .mobile-profile-slot #loginBtn { display:inline-flex; width:auto; min-height:40px; padding:8px 18px; border:0; border-radius:10px; white-space:nowrap; }
   body.landing-page .navbar .mobile-profile-slot .user-profile-wrap { position:static; top:auto; right:auto; width:auto; max-width:48px; grid-column:auto; justify-self:auto; }
 }
+
+/* Learning Hub curriculum selector */
+.hub-plan-picker {
+  width: min(100%, 660px);
+  margin: 20px 0 12px;
+  position: relative;
+}
+.hub-plan-label {
+  display: block;
+  margin: 0 0 8px 2px;
+  color: #34537c;
+  font-size: 15px;
+  font-weight: 700;
+}
+.hub-plan-dropdown { position: relative; z-index: 3; }
+.hub-plan-dropdown > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 9px 16px;
+  border: 1px solid #b9cde8;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #fff, #f0f6ff);
+  color: #243c5b;
+  box-shadow: 0 4px 14px rgba(48, 83, 132, .09);
+  cursor: pointer;
+  list-style: none;
+  transition: border-color .18s, box-shadow .18s;
+}
+.hub-plan-dropdown > summary::-webkit-details-marker { display: none; }
+.hub-plan-dropdown > summary:hover,
+.hub-plan-dropdown[open] > summary {
+  border-color: #5a8dcc;
+  box-shadow: 0 5px 18px rgba(48, 83, 132, .16);
+}
+.hub-plan-dropdown > summary:focus-visible,
+.hub-plan-option:focus-visible {
+  outline: 3px solid #669bdf;
+  outline-offset: 3px;
+}
+.hub-plan-icon, .hub-plan-chevron {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: #38679f;
+}
+.hub-plan-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #e0ecfc;
+  font-size: 17px;
+}
+.hub-plan-selected {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.hub-plan-chevron {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e1ecfa;
+  transition: transform .18s;
+}
+.hub-plan-dropdown[open] .hub-plan-chevron { transform: rotate(180deg); }
+.hub-plan-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: min(390px, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid #c8d9ee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(34, 62, 100, .18);
+}
+.hub-plan-menu-heading {
+  padding: 8px 12px 10px;
+  color: #637b99;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hub-plan-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  min-height: 44px;
+  border-radius: 10px;
+  color: #293f5d;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.hub-plan-option:hover { background: #f0f5fc; }
+.hub-plan-option.is-current { background: #e0ecfc; color: #234f88; font-weight: 700; }
+.hub-preview-help { color: #526b89; margin: 8px 0 18px; }
+.hub-preview-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  color: #526b89;
+}
+.hub-preview-pagination span { margin-right: auto; }
+.hub-preview-pagination a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1px solid #b9cde8;
+  border-radius: 12px;
+  background: #edf4ff;
+  color: #315b92;
+  font-weight: 600;
+  text-decoration: none;
+}
+.hub-preview-pagination a:hover { background: #dceaff; }
+@media (max-width: 600px) {
+  .hub-plan-dropdown > summary { min-height: 56px; gap: 10px; padding: 9px 12px; }
+  .hub-plan-selected { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-plan-dropdown > summary, .hub-plan-chevron { transition: none; }
+}
+@media (min-width: 761px) {
+  .course-carousel { grid-template-columns: 46px minmax(0, 1fr) 46px; }
+  .carousel-control { width: 46px; height: 46px; }
+}
+@media (max-width: 760px) {
+  .course-carousel { grid-template-columns: 38px minmax(0, 1fr) 38px; }
+  .carousel-control { width: 38px; height: 38px; }
+}

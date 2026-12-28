@@ -646,3 +646,29 @@ input[type="password"]::-webkit-credentials-auto-fill-button { visibility: hidde
 }
 
 
+
+.registration-documents input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #b9cde8;
+  border-radius: 12px;
+  background: #f5f8fd;
+  color: #34537c;
+  font: inherit;
+}
+.registration-documents input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #dceaff;
+  color: #234f88;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.registration-documents input[type="file"]:focus-visible {
+  outline: 3px solid #669bdf;
+  outline-offset: 2px;
+}

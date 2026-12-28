@@ -24,8 +24,8 @@
             const action = button.dataset.permissionAction;
             const teacherId = row.dataset.teacherRow;
             const confirmMessage = action === 'grant'
-                ? 'ยืนยันให้สิทธิ์อาจารย์จัดการเทียบโอนหน่วยกิตหรือไม่?'
-                : 'ยืนยันดึงสิทธิ์จัดการเทียบโอนของอาจารย์รายนี้กลับหรือไม่?';
+                ? 'ยืนยันให้สิทธิ์อาจารย์อนุมัติจบการศึกษาหรือไม่?'
+                : 'ยืนยันดึงสิทธิ์อนุมัติจบการศึกษาของอาจารย์รายนี้กลับหรือไม่?';
             if (!window.confirm(confirmMessage)) return;
 
             button.disabled = true;

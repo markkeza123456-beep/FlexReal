@@ -28,39 +28,26 @@ if ($expectedToken === '' || !hash_equals($expectedToken, (string) ($_POST['csrf
 session_write_close();
 
 $requestId = filter_var($_POST['request_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-$rawLessonIds = $_POST['lesson_ids'] ?? [];
-if (!$requestId || !is_array($rawLessonIds)) {
+$rawCourseIds = $_POST['course_ids'] ?? [];
+if (!$requestId || !is_array($rawCourseIds)) {
     transcriptJson(['status' => 'error', 'message' => 'ข้อมูลคำขอไม่ถูกต้อง'], 400);
 }
-$lessonIds = [];
-foreach ($rawLessonIds as $rawId) {
-    $lessonId = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!$lessonId) transcriptJson(['status' => 'error', 'message' => 'พบรหัสบทเรียนไม่ถูกต้อง'], 400);
-    $lessonIds[(string) $lessonId] = true;
+$courseIds=[];
+foreach($rawCourseIds as $rawId) {
+    $id=filter_var($rawId,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    if (!$id) transcriptJson(['status'=>'error','message'=>'รหัสวิชาไม่ถูกต้อง'],400);
+    $courseIds[(string)$id]=true;
 }
-if (!$lessonIds) {
-    transcriptJson(['status' => 'error', 'message' => 'กรุณาเลือกอย่างน้อยหนึ่งบทเรียนที่ให้ผ่าน'], 400);
-}
+if (!$courseIds) transcriptJson(['status'=>'error','message'=>'กรุณาเลือกรายวิชาที่อนุมัติ'],400);
 $reviewerNote = trim((string) ($_POST['reviewer_note'] ?? ''));
 $reviewerNote = mb_substr($reviewerNote, 0, 2000, 'UTF-8');
 
 try {
     require_once __DIR__ . '/config/db.php';
 
-    if ($role === 'staff') {
-        $staffCheck = $conn->prepare("SELECT 1 FROM public.users WHERE user_id = :user_id AND role = 'staff'");
-        $staffCheck->execute([':user_id' => $reviewerId]);
-        if (!$staffCheck->fetchColumn()) transcriptJson(['status' => 'unauthorized', 'message' => 'ไม่พบสิทธิ์เจ้าหน้าที่'], 403);
-    } else {
-        $teacherCheck = $conn->prepare(
-            "SELECT EXISTS (
-                SELECT 1 FROM public.transfer_permissions p
-                JOIN public.users u ON u.user_id = p.instructor_id
-                WHERE p.instructor_id = :user_id AND p.is_active = TRUE AND u.role = 'teacher'
-            )"
-        );
-        $teacherCheck->execute([':user_id' => $reviewerId]);
-        if (!$teacherCheck->fetchColumn()) transcriptJson(['status' => 'unauthorized', 'message' => 'คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน'], 403);
+    require_once __DIR__ . '/transfer_review_auth.php';
+    if (!canReviewTransfer($conn, $reviewerId, $role)) {
+        transcriptJson(['status' => 'unauthorized', 'message' => 'คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน'], 403);
     }
 
     $conn->beginTransaction();
@@ -78,81 +65,39 @@ try {
         transcriptJson(['status' => 'error', 'message' => 'คำขอนี้ได้รับการตรวจสอบไปแล้ว'], 409);
     }
 
-    $allLessons = $conn->query(
-        'SELECT l.lesson_id, l.course_id, l.title AS lesson_title,
-                c.code AS course_code, c.name AS course_name
-         FROM public.lessons l
-         JOIN public.courses c ON c.course_id = l.course_id
-         ORDER BY l.lesson_id'
-    )->fetchAll(PDO::FETCH_ASSOC);
-    $lessonMap = [];
-    foreach ($allLessons as $lesson) $lessonMap[(string) $lesson['lesson_id']] = (string) $lesson['course_id'];
-    foreach ($lessonIds as $lessonId => $_) {
-        if (!isset($lessonMap[$lessonId])) {
-            $conn->rollBack();
-            transcriptJson(['status' => 'error', 'message' => 'มีบทเรียนที่ไม่อยู่ในระบบ กรุณาโหลดหน้าใหม่'], 400);
-        }
+    $studentId=(string)$request['student_id'];
+    $planStmt=$conn->prepare("SELECT curriculum_id FROM public.student_curricula WHERE student_id=? AND status='active' ORDER BY enrolled_at DESC LIMIT 1 FOR SHARE");
+    $planStmt->execute([$studentId]); $plan=$planStmt->fetchColumn();
+    if ($plan===false) {
+        $conn->rollBack();
+        transcriptJson(['status'=>'error','message'=>'กรุณายืนยันสายการเรียนก่อนเทียบโอน'],409);
     }
-
-    $studentId = (string) $request['student_id'];
-    $decisionStmt = $conn->prepare(
-        'INSERT INTO public.transcript_request_lessons (request_id, lesson_id, is_approved, reviewed_by, reviewed_at)
-         VALUES (:request_id, :lesson_id, :is_approved, :reviewed_by, now())'
-    );
-    $enrollStmt = $conn->prepare(
-        "INSERT INTO public.student_courses (student_id, course_id, status)
-         VALUES (:student_id, :course_id, 'active')
-         ON CONFLICT (student_id, course_id) DO NOTHING"
-    );
-    $progressStmt = $conn->prepare(
-        'INSERT INTO public.lesson_progress
-            (student_id, lesson_id, progress_type, is_transferred, grade, transfer_request_id, transferred_by, transferred_at, last_activity_at)
-         VALUES (:student_id, :lesson_id, \'transfer\', TRUE, \'TR\', :request_id, :reviewer_id, now(), now())
-         ON CONFLICT (student_id, lesson_id, progress_type) DO UPDATE SET
-            is_transferred = TRUE,
-            grade = \'TR\',
-            transfer_request_id = EXCLUDED.transfer_request_id,
-            transferred_by = EXCLUDED.transferred_by,
-            transferred_at = EXCLUDED.transferred_at,
-            last_activity_at = now()'
-    );
-
-    $enrolledCourses = [];
-    $approvedCourses = [];
-    foreach ($allLessons as $lesson) {
-        $lessonId = (string) $lesson['lesson_id'];
-        $isApproved = isset($lessonIds[$lessonId]);
-        $decisionStmt->execute([
-            ':request_id' => $requestId,
-            ':lesson_id' => $lessonId,
-            ':is_approved' => $isApproved ? 'true' : 'false',
-            ':reviewed_by' => $reviewerId,
-        ]);
-        if ($isApproved) {
-            $courseId = (string) $lesson['course_id'];
-            $enrolledCourses[$courseId] = true;
-            if (!isset($approvedCourses[$courseId])) {
-                $approvedCourses[$courseId] = [
-                    'course_id' => $courseId,
-                    'course_code' => (string) ($lesson['course_code'] ?? ''),
-                    'course_name' => (string) $lesson['course_name'],
-                    'lessons' => [],
-                ];
-            }
-            $approvedCourses[$courseId]['lessons'][] = [
-                'lesson_id' => $lessonId,
-                'lesson_title' => (string) $lesson['lesson_title'],
-            ];
-            $progressStmt->execute([
-                ':student_id' => $studentId,
-                ':lesson_id' => $lessonId,
-                ':request_id' => $requestId,
-                ':reviewer_id' => $reviewerId,
-            ]);
-        }
-    }
-    foreach (array_keys($enrolledCourses) as $courseId) {
-        $enrollStmt->execute([':student_id' => $studentId, ':course_id' => $courseId]);
+    $courseStmt=$conn->prepare("SELECT c.course_id,COALESCE(c.official_code,c.code) code,c.name,c.credits,sc.status
+       FROM public.curriculum_courses cc JOIN public.courses c USING(course_id)
+       LEFT JOIN public.student_courses sc ON sc.student_id=? AND sc.course_id=c.course_id
+       WHERE cc.curriculum_id=? AND c.course_id=? AND (cc.requirement_type='required' OR cc.auto_enroll OR sc.course_id IS NOT NULL)");
+    $approval=$conn->prepare("INSERT INTO public.course_transfer_approvals(student_id,course_id,request_id,credits,approved_by)
+       VALUES (?,?,?,?,?) ON CONFLICT(student_id,course_id) DO NOTHING");
+    $enroll=$conn->prepare("INSERT INTO public.student_courses(student_id,course_id,status) VALUES (?,?,'completed')
+       ON CONFLICT(student_id,course_id) DO UPDATE SET status='completed'");
+    $progress=$conn->prepare("INSERT INTO public.lesson_progress
+       (student_id,lesson_id,progress_type,is_transferred,grade,transfer_request_id,transferred_by,transferred_at,last_activity_at)
+       SELECT ?,lesson_id,'transfer',TRUE,'TR',?,?,now(),now() FROM public.lessons WHERE course_id=?
+       ON CONFLICT(student_id,lesson_id,progress_type) DO UPDATE SET is_transferred=TRUE,grade='TR',
+       transfer_request_id=EXCLUDED.transfer_request_id,transferred_by=EXCLUDED.transferred_by,transferred_at=now(),last_activity_at=now()");
+    $approvedCourses=[];
+    foreach(array_keys($courseIds) as $courseId) {
+       $courseStmt->execute([$studentId,$plan,$courseId]); $course=$courseStmt->fetch(PDO::FETCH_ASSOC);
+       if(!$course || $course['status']==='completed') {
+          $conn->rollBack(); transcriptJson(['status'=>'error','message'=>'พบวิชานอกแผนหรือวิชาที่ผ่านแล้ว'],409);
+       }
+       $approval->execute([$studentId,$courseId,$requestId,$course['credits'],$reviewerId]);
+       if($approval->rowCount()!==1) {
+          $conn->rollBack(); transcriptJson(['status'=>'error','message'=>'วิชานี้ได้รับอนุมัติเทียบโอนแล้ว'],409);
+       }
+       $enroll->execute([$studentId,$courseId]);
+       $progress->execute([$studentId,$requestId,$reviewerId,$courseId]);
+       $approvedCourses[]=['course_id'=>(string)$courseId,'course_code'=>$course['code'],'course_name'=>$course['name'],'credits'=>(float)$course['credits'],'lessons'=>[]];
     }
 
     $approvedBy = $reviewerName !== '' ? $reviewerName . ' (' . $reviewerId . ')' : $reviewerId;
@@ -177,7 +122,7 @@ try {
     transcriptJson([
         'status' => 'success',
         'message' => 'อนุมัติผลเทียบโอนเรียบร้อยแล้ว',
-        'approved_lessons' => count($lessonIds),
+        'approved_courses' => count($approvedCourses),
     ]);
 } catch (Throwable $e) {
     if (isset($conn) && $conn instanceof PDO && $conn->inTransaction()) $conn->rollBack();

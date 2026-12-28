@@ -8,3 +8,5 @@ db_connect.php
 /uploads/teachers/
 /uploads/avatars/
 .DS_Store
+
+/.local-backups/

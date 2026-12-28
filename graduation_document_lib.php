@@ -10,7 +10,7 @@ function graduationDocumentH(string $value): string
 function graduationTranscriptRows(PDO $conn, string $studentId): array
 {
     $stmt = $conn->prepare(
-        "SELECT c.course_id, c.code, c.name, c.credits, sc.status AS enrollment_status,
+        "SELECT c.course_id, c.code, c.name, c.credits, sc.status AS enrollment_status, ta.course_id AS transferred_course_id,
                 CASE WHEN cc.requirement_type = 'required' THEN 'compulsory' WHEN cc.requirement_type = 'elective' THEN 'elective' ELSE NULL END AS subject_type,
                 COUNT(l.lesson_id)::integer AS total_lessons,
                 COUNT(l.lesson_id) FILTER (
@@ -28,6 +28,7 @@ function graduationTranscriptRows(PDO $conn, string $studentId): array
          JOIN public.courses c ON c.course_id = sc.course_id
          LEFT JOIN LATERAL (SELECT curriculum_id FROM public.student_curricula WHERE student_id = sc.student_id AND status = 'active' ORDER BY enrolled_at DESC LIMIT 1) ac ON TRUE
          LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = ac.curriculum_id AND cc.course_id = c.course_id
+         LEFT JOIN public.course_transfer_approvals ta ON ta.student_id=sc.student_id AND ta.course_id=c.course_id
          LEFT JOIN public.lessons l ON l.course_id = c.course_id
          LEFT JOIN public.lesson_progress_summary lp ON lp.student_id = sc.student_id AND lp.lesson_id = l.lesson_id
          LEFT JOIN LATERAL (
@@ -37,7 +38,7 @@ function graduationTranscriptRows(PDO $conn, string $studentId): array
              ORDER BY a.submitted_at DESC, a.attempt_number DESC LIMIT 1
          ) qa ON TRUE
          WHERE sc.student_id = :student_id
-         GROUP BY c.course_id, c.code, c.name, c.credits, sc.status, cc.requirement_type
+         GROUP BY c.course_id, c.code, c.name, c.credits, sc.status, cc.requirement_type, ta.course_id
          ORDER BY c.code, c.name"
     );
     $stmt->execute([':student_id' => $studentId]);
@@ -48,7 +49,7 @@ function graduationTranscriptRows(PDO $conn, string $studentId): array
         $transferred = (int) $row['transferred_lessons'];
         $passed = (int) $row['passed_lessons'];
         $enrollmentStatus = strtolower((string) $row['enrollment_status']);
-        $row['is_transferred'] = $enrollmentStatus === 'tr' || ($total > 0 && $transferred === $total);
+        $row['is_transferred'] = $row['transferred_course_id'] !== null || $enrollmentStatus === 'tr' || ($total > 0 && $transferred === $total);
         $row['is_completed'] = in_array($enrollmentStatus, ['passed', 'completed', 'tr'], true)
             || ($total > 0 && $passed === $total);
         $row['grade_code'] = $row['is_transferred'] ? 'TR' : ($row['is_completed'] ? 'P' : ((int) $row['failed_lessons'] > 0 ? 'F' : 'IP'));

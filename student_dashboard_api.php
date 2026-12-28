@@ -6,6 +6,7 @@ header('Cache-Control: no-store, private');
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/learning_progress_lib.php';
 require_once __DIR__ . '/curriculum_subjects_lib.php';
+require_once __DIR__ . '/student_semester_lib.php';
 
 function dashboardJson(array $payload, int $statusCode = 200): void
 {
@@ -66,6 +67,23 @@ $studentId = (string) $_SESSION['user_id'];
 session_write_close();
 
 try {
+    if (($_GET['preview'] ?? '') === '1') {
+        $plans = $conn->query("SELECT curriculum_id AS id, code, name, total_credits FROM public.curricula WHERE NOT is_template AND accepting_students AND status='active' AND level='ม.ปลาย' ORDER BY curriculum_id")->fetchAll(PDO::FETCH_ASSOC);
+        $id = (string) ($_GET['curriculum_id'] ?? ($plans[0]['id'] ?? ''));
+        $courses = [];
+        if ($id !== '' && ctype_digit($id)) {
+            $stmt = $conn->prepare("SELECT COALESCE(c.official_code,c.code) AS code,c.name,c.credits,cc.requirement_type,cc.semesters,cc.course_group,cc.choice_group
+                FROM public.curriculum_courses cc JOIN public.courses c USING(course_id)
+                JOIN public.curricula p USING(curriculum_id)
+                WHERE p.curriculum_id=? AND NOT p.is_template AND p.accepting_students AND p.status='active' AND p.level='ม.ปลาย'
+                ORDER BY cc.curriculum_order NULLS LAST,c.code");
+            $stmt->execute([$id]);
+            $courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($courses as &$course) $course['semesters'] = json_decode((string) $course['semesters'], true) ?: [];
+            unset($course);
+        }
+        dashboardJson(['status' => 'success', 'plans' => $plans, 'curriculum_id' => $id, 'courses' => $courses]);
+    }
     ensureLearningProgressTables($conn);
 
     $studentStmt = $conn->prepare(
@@ -78,9 +96,7 @@ try {
     $studentStmt->execute([':student_id' => $studentId]);
     $student = $studentStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
-    // Return the full active catalog separately from curriculum progress so
-    // the student can see every course offered on the website without
-    // changing enrollment or graduation totals.
+    // Return only courses registered for this student in the active curriculum.
     $catalogStmt = $conn->prepare(
         "SELECT c.course_id, c.code, c.name, COALESCE(c.description, '') AS description,
                 CASE
@@ -89,7 +105,7 @@ try {
                     ELSE NULL
                 END AS subject_type,
                 (cc.course_id IS NOT NULL) AS is_in_curriculum,
-                (cc.course_id IS NOT NULL OR sc.course_id IS NOT NULL) AS is_enrolled,
+                (sc.course_id IS NOT NULL) AS is_enrolled,
                 COUNT(DISTINCT l.lesson_id)::integer AS lesson_count
          FROM public.courses c
          LEFT JOIN LATERAL (
@@ -102,7 +118,7 @@ try {
          LEFT JOIN public.student_courses sc
            ON sc.student_id = :student_id AND sc.course_id = c.course_id
          LEFT JOIN public.lessons l ON l.course_id = c.course_id
-         WHERE c.status = 'active'
+         WHERE c.status = 'active' AND cc.course_id IS NOT NULL AND sc.course_id IS NOT NULL
          GROUP BY c.course_id, c.code, c.name, c.description, c.subject_type,
                   cc.course_id, cc.requirement_type, sc.course_id
          ORDER BY (cc.course_id IS NULL), cc.course_id, c.code ASC NULLS LAST, c.name"
@@ -123,7 +139,7 @@ try {
 
     $courseStmt = $conn->prepare(
         "SELECT c.course_id, c.code, c.name, COALESCE(c.description, '') AS description,
-                cc.curriculum_id,
+                cc.curriculum_id, (ta.course_id IS NOT NULL) AS course_transferred,
                 COALESCE(sc.status, 'active') AS enrollment_status,
                 CASE WHEN cc.requirement_type = 'required' THEN 'compulsory' WHEN cc.requirement_type = 'elective' THEN 'elective' ELSE NULL END AS subject_type
          FROM (
@@ -133,7 +149,8 @@ try {
          ) active_curriculum
          INNER JOIN public.curriculum_courses cc ON cc.curriculum_id = active_curriculum.curriculum_id
          INNER JOIN public.courses c ON c.course_id = cc.course_id
-         LEFT JOIN public.student_courses sc ON sc.student_id = :student_id AND sc.course_id = c.course_id
+         INNER JOIN public.student_courses sc ON sc.student_id = :student_id AND sc.course_id = c.course_id
+         LEFT JOIN public.course_transfer_approvals ta ON ta.student_id=sc.student_id AND ta.course_id=c.course_id
          ORDER BY c.code ASC NULLS LAST, c.course_id ASC"
     );
     $courseStmt->execute([':student_id' => $studentId]);
@@ -311,9 +328,9 @@ try {
         $lessonCount = count($lessons);
         $attempted = count(array_filter($lessons, static fn (array $lesson): bool => $lesson['attempt_count'] > 0 || $lesson['is_transferred']));
         $passedLessonCount = count(array_filter($lessons, static fn (array $lesson): bool => $lesson['is_passed']));
-        $isCourseTransferred = strtoupper(trim((string) $row['enrollment_status'])) === 'TR'
+        $isCourseTransferred = in_array($row['course_transferred'] ?? false,[true,1,'1','t'],true) || strtoupper(trim((string) $row['enrollment_status'])) === 'TR'
             || ($lessonCount > 0 && count(array_filter($lessons, static fn (array $lesson): bool => $lesson['is_transferred'])) === $lessonCount);
-        $isCoursePassed = in_array(strtolower(trim((string) $row['enrollment_status'])), ['passed', 'completed', 'tr'], true)
+        $isCoursePassed = $isCourseTransferred || in_array(strtolower(trim((string) $row['enrollment_status'])), ['passed', 'completed', 'tr'], true)
             || ($lessonCount > 0 && $passedLessonCount === $lessonCount);
         $earned = array_sum(array_column($lessons, 'score_earned'));
         $possible = array_sum(array_column($lessons, 'score_total'));
@@ -353,6 +370,9 @@ try {
         ];
     }
 
+    $semesterView=studentSemesterView($conn,$studentId);
+    foreach($courses as &$course) $course['semesters']=$semesterView['courses'][(string)$course['subject_id']]??[];
+    unset($course);
     $courseCount = count($courses);
     dashboardJson([
         'status' => 'success',
@@ -376,6 +396,7 @@ try {
             'score_earned' => $scoreEarned,
             'score_total' => $scoreTotal,
         ],
+        'semesters' => ['available'=>$semesterView['available'],'current'=>$semesterView['current']],
         'courses' => $courses,
         'catalog_courses' => $catalogCourses,
     ]);

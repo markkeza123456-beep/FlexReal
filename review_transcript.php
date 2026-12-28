@@ -1,12 +1,12 @@
 <?php require __DIR__ . '/includes/transcript_review_data.php'; ?>
 <?php
 $pageTitle = 'ตรวจสอบทรานสคริปต์';
-$pageScripts = ['assets/js/review.js?v=20261020-search-modal-center'];
+$pageScripts = ['assets/js/review.js?v=20261226-course-transfer'];
 require __DIR__ . '/includes/header.php';
 ?>
 <main class="review-page">
     <header class="review-header">
-        <div><a class="back-link" href="<?= $role === 'staff' ? 'staffdash.php' : 'teacherdash.php' ?>">← กลับแดชบอร์ด</a><h1>ตรวจสอบทรานสคริปต์</h1><p>เลือกบทเรียนที่เทียบโอนผ่านจากเอกสารของนักเรียน</p></div>
+        <div><a class="back-link" href="<?= $role === 'staff' ? 'staffdash.php' : 'teacherdash.php' ?>">← กลับแดชบอร์ด</a><h1>ตรวจสอบทรานสคริปต์</h1><p>ตรวจเอกสารและเลือกรายวิชาในแผนของนักเรียนที่อนุมัติเทียบโอนได้</p></div>
         <div class="current-request-picker">
             <?php if ($selectedRequest): ?>
                 <?php
@@ -25,6 +25,24 @@ require __DIR__ . '/includes/header.php';
             <button type="button" class="open-request-modal" id="openRequestModal" <?= !$requests ? 'disabled' : '' ?>>🔍 ค้นหาคำขอ / เปลี่ยนคน</button>
         </div>
     </header>
+
+    <?php if ($registrationDocs): ?>
+    <details class="review-meta" style="margin-bottom:16px">
+      <summary style="cursor:pointer;font-weight:600">เอกสารการสมัครนักเรียน</summary>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <?php foreach ($registrationDocs as $doc): ?>
+          <a href="registration_documents.php?id=<?= (int) $doc['document_id'] ?>" target="_blank" rel="noopener">
+            <?= hReview((string) $doc['full_name']) ?> · <?= $doc['document_type'] === 'qualification' ? 'วุฒิการศึกษา' : 'เอกสารเทียบโอน' ?> · <?= hReview((string) $doc['original_name']) ?>
+          </a>
+        <?php endforeach; ?>
+      </div>
+      <div style="margin-top:12px">
+        <?php if ($docsPage > 1): ?><a href="?docs_page=<?= $docsPage - 1 ?>">ก่อนหน้า</a><?php endif; ?>
+        <span> หน้า <?= $docsPage ?> / <?= max(1, (int) ceil($docsCount / 30)) ?> </span>
+        <?php if ($docsPage * 30 < $docsCount): ?><a href="?docs_page=<?= $docsPage + 1 ?>">ถัดไป</a><?php endif; ?>
+      </div>
+    </details>
+    <?php endif; ?>
 
     <?php if (!$selectedRequest): ?>
         <section class="review-empty">ไม่มีคำขอทรานสคริปต์ที่รอตรวจสอบ</section>
@@ -108,29 +126,25 @@ require __DIR__ . '/includes/header.php';
                     <form class="review-checklist-form" id="transcriptReviewForm" action="process_transcript.php" method="post">
                         <input type="hidden" name="csrf_token" value="<?= hReview($csrfToken) ?>">
                         <input type="hidden" name="request_id" value="<?= (int) $selectedRequest['request_id'] ?>">
-                        <div class="pane-title">Checklist บทเรียนที่ให้ผ่าน</div>
-                        <p class="checklist-help">เลือกเฉพาะบทเรียนที่เนื้อหาตรงกับผลการเรียนในทรานสคริปต์</p>
+                        <div class="pane-title">รายวิชาที่อนุมัติเทียบโอน</div>
+                        <p class="checklist-help">เลือกทั้งรายวิชาตามผลการพิจารณาของโรงเรียน ระบบจะบันทึกหน่วยกิตของวิชาที่เลือก</p>
+                        <?php if ($transferPlan): ?><p>แผนการเรียน <?= hReview($transferPlan['name']) ?></p><?php endif; ?>
                         <div class="lesson-checklist">
-                            <?php if (!$lessonsByCourse): ?>
-                                <p class="muted">ยังไม่มีบทเรียนในระบบ</p>
-                            <?php else: foreach ($lessonsByCourse as $courseId => $course): ?>
-                                <fieldset class="course-group">
-                                    <legend><?= hReview($course['name']) ?><?= $course['code'] !== '' ? ' · ' . hReview($course['code']) : '' ?></legend>
-                                    <?php foreach ($course['lessons'] as $lesson): ?>
-                                        <label class="lesson-option">
-                                            <input type="checkbox" name="lesson_ids[]" value="<?= (int) $lesson['lesson_id'] ?>">
-                                            <span><strong>บทที่ <?= (int) $lesson['position'] ?>: <?= hReview((string) $lesson['title']) ?></strong>
-                                                <?php if (trim((string) ($lesson['content'] ?? '')) !== ''): ?><small><?= hReview(mb_strimwidth(strip_tags((string) $lesson['content']), 0, 180, '…', 'UTF-8')) ?></small><?php endif; ?>
-                                            </span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </fieldset>
-                            <?php endforeach; endif; ?>
+                        <?php if (!$transferPlan): ?><p class="muted">กรุณายืนยันสายการเรียนของนักเรียนก่อน</p>
+                        <?php elseif (!$transferCourses): ?><p class="muted">ยังไม่มีวิชาที่ลงทะเบียนในแผน</p>
+                        <?php else: foreach ($transferCourses as $course):
+                            $already=in_array($course['transferred'],[true,1,'1','t'],true) || $course['enrollment_status']==='completed'; ?>
+                            <label class="lesson-option">
+                              <input type="checkbox" name="course_ids[]" value="<?= (int)$course['course_id'] ?>" <?= $already?'disabled':'' ?>>
+                              <span><strong><?=hReview($course['code'].' · '.$course['name'])?></strong>
+                              <small><?=hReview((string)$course['credits'])?> หน่วยกิต <?= $already?'· ผ่านหรือเทียบโอนแล้ว':'' ?></small></span>
+                            </label>
+                        <?php endforeach; endif; ?>
                         </div>
                         <label class="review-note-label" for="reviewerNote">หมายเหตุ (ถ้ามี)</label>
                         <textarea id="reviewerNote" name="reviewer_note" rows="3" maxlength="2000" placeholder="บันทึกข้อสังเกตถึงนักเรียน"></textarea>
                         <div class="review-actions">
-                            <button class="approve-button" type="submit" <?= !$lessonsByCourse ? 'disabled' : '' ?>>อนุมัติผลเทียบโอน</button>
+                            <button class="approve-button" type="submit" <?= !$transferCourses ? 'disabled' : '' ?>>อนุมัติผลเทียบโอน</button>
                             <button class="reject-button" id="rejectTranscriptButton" type="button">ไม่อนุมัติและลบไฟล์</button>
                         </div>
                         <p class="review-message" id="reviewMessage" role="status" aria-live="polite"></p>

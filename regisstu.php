@@ -6,12 +6,13 @@ try {
 
     $sql = "SELECT DISTINCT level
             FROM public.curricula
-            WHERE status = 'active' AND level IS NOT NULL AND BTRIM(level) <> ''
+            WHERE status = 'active' AND accepting_students AND NOT is_template AND level IS NOT NULL AND BTRIM(level) <> ''
             ORDER BY level ASC";
     $stmt = $conn->prepare($sql);
     $stmt->execute();
     $levels = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+    $plans = $conn->query("SELECT curriculum_id, name, level FROM public.curricula WHERE status='active' AND accepting_students AND NOT is_template ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
     $groupedLevels = [];
     foreach ($levels as $row) {
         $groupedLevels[$row['level']][] = $row;
@@ -34,7 +35,7 @@ try {
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/regisstu.css?v=20261021-registration-password-toggle" />
   <link rel="stylesheet" href="assets/css/login.css?v=20261021-brighter-success-green" />
-  <link rel="stylesheet" href="assets/css/regisstu.css?v=20261028-single-password-eye" />
+  <link rel="stylesheet" href="assets/css/regisstu.css?v=20261226-registration-documents" />
   <link rel="stylesheet" href="assets/css/login.css?v=20261021-brighter-success-green" />
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
   <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2" />
@@ -109,9 +110,9 @@ try {
           <div class="input-wrap">
             <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
             <select id="level" name="level" required>
-              <option value="" disabled selected>เลือกระดับชั้น</option>
+              <option value="" disabled<?= count($groupedLevels) === 1 ? '' : ' selected' ?>>เลือกระดับชั้น</option>
               <?php foreach ($groupedLevels as $levelGroup => $items): ?>
-                <option value="<?= htmlspecialchars($levelGroup) ?>">
+                <option value="<?= htmlspecialchars($levelGroup) ?>"<?= count($groupedLevels) === 1 ? ' selected' : '' ?>>
                   <?= htmlspecialchars($levelGroup) ?>
                 </option>
               <?php endforeach; ?>
@@ -120,6 +121,38 @@ try {
             <span class="focus-bar"></span>
           </div>
           <span class="error-msg" id="level-error"></span>
+        </div>
+
+        <div class="field role-field student-field" id="field-preferred-plan">
+          <label class="label" for="preferred_curriculum">สายการเรียนที่ต้องการสมัคร<span class="required">*</span></label>
+          <div class="input-wrap">
+            <select id="preferred_curriculum" name="preferred_curriculum" data-plans="<?= htmlspecialchars(json_encode($plans, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8') ?>" required>
+              <option value="" disabled selected>เลือกสายการเรียน</option>
+              <?php foreach ($plans as $plan): ?>
+                <?php if (count($groupedLevels) !== 1 || $plan['level'] === array_key_first($groupedLevels)): ?>
+                <option value="<?= htmlspecialchars((string)$plan['curriculum_id']) ?>" data-level="<?= htmlspecialchars($plan['level']) ?>"><?= htmlspecialchars($plan['name']) ?></option>
+              <?php endif; ?>
+              <?php endforeach; ?>
+            </select><span class="focus-bar"></span>
+          </div>
+          <small>เจ้าหน้าที่จะตรวจสอบและยืนยันแผนการเรียนภายหลัง</small>
+          <span class="error-msg" id="preferred-plan-error"></span>
+        </div>
+
+        <div class="role-field student-field registration-documents">
+          <div class="section-label">เอกสารการศึกษา</div>
+          <div class="field" id="field-qualification">
+            <label class="label" for="qualification">วุฒิการศึกษา<span class="required">*</span></label>
+            <input type="file" id="qualification" name="qualification" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required />
+            <small class="password-hint">PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB</small>
+            <span class="error-msg" id="qualification-error"></span>
+          </div>
+          <div class="field" id="field-transfer">
+            <label class="label" for="transfer">เอกสารเทียบโอน (ถ้ามี)</label>
+            <input type="file" id="transfer" name="transfer" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+            <small class="password-hint">PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB</small>
+            <span class="error-msg" id="transfer-error"></span>
+          </div>
         </div>
 
         <div class="role-field parent-field" id="parent-link-section" style="display:none">
@@ -182,7 +215,7 @@ try {
     <div class="back-row">มีบัญชีอยู่แล้ว? <a href="login.php" class="link">เข้าสู่ระบบ</a></div>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="assets/js/regisstu.js?v=20261225-no-address-v1"></script>
+  <script src="assets/js/regisstu.js?v=20261226-plan-options-fix"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

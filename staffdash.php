@@ -297,12 +297,13 @@ if ($displayName !== '') {
                 <select id="cf-status">
                   <option value="active">เปิดใช้งาน</option>
                   <option value="draft">ฉบับร่าง</option>
-                  <option value="inactive">ปิดใช้งาน</option>
+                  <option value="archived">ปิดใช้งาน</option>
                 </select>
                 <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
             </div>
           </div>
+          <label><input type="checkbox" id="cf-accepting"> เปิดรับสมัครสายนี้</label>
           <div class="form-field">
             <label class="form-label" for="cf-desc">คำอธิบายหลักสูตร</label>
             <div class="input-wrap">
@@ -365,7 +366,7 @@ if ($displayName !== '') {
               <tr>
                 <th>รหัสวิชา</th>
                 <th>ชื่อวิชา</th>
-                <th>ประเภท</th>
+                <th>ประเภท / หน่วยกิต</th>
                 <th>อาจารย์ผู้ดูแล</th>
                 <th>ผู้สร้าง</th>
                 <th>ผู้แก้ไขล่าสุด</th>
@@ -405,7 +406,7 @@ if ($displayName !== '') {
               <label class="form-label" for="sf-credit">หน่วยกิต <span class="req">*</span></label>
               <div class="input-wrap">
                 <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-                <input type="number" id="sf-credit" min="0" max="9" placeholder="3" required />
+                <input type="number" id="sf-credit" min="0" step="0.5" max="99" placeholder="3" required />
               </div>
             </div>
           </div>
@@ -440,6 +441,10 @@ if ($displayName !== '') {
               <div id="sf-selected-teachers" aria-live="polite" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
 
             </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="sf-strand">สาระการเรียนรู้</label>
+            <input type="text" id="sf-strand" placeholder="เช่น ความรู้พื้นฐาน" />
           </div>
           <div class="form-field">
             <label class="form-label" for="sf-description">คำอธิบายรายวิชา</label>
@@ -664,6 +669,17 @@ if ($displayName !== '') {
             <button type="submit" class="btn-primary"><span class="btn-text">บันทึกข้อมูล</span></button>
           </div>
         </form>
+        <aside class="parent-student-card" id="studentDocumentsCard" hidden>
+          <div class="parent-student-card-heading"><h2>เอกสารการสมัคร</h2><p>วุฒิการศึกษาและเอกสารเทียบโอน</p></div>
+          <div id="studentRegistrationDocuments" role="status"></div>
+        </aside>
+        <aside class="parent-student-card" id="studentCurriculumCard" hidden>
+          <div class="parent-student-card-heading"><h2>หลักสูตรของนักเรียน</h2></div>
+          <label class="form-label" for="mf-student-curriculum">หลักสูตรที่เปิดใช้งาน</label>
+          <select id="mf-student-curriculum"></select>
+          <p id="studentCurriculumHint" class="parent-student-hint"></p>
+          <p><a class="btn-primary" href="staff_student_admissions.php">ไปหน้ายืนยันสายการเรียน</a></p>
+        </aside>
         <aside class="parent-student-card" id="parentStudentCard" hidden>
           <div class="parent-student-card-heading">
             <h2>นักเรียนในการดูแล</h2>
@@ -850,7 +866,11 @@ if ($displayName !== '') {
 
   <div class="toast" id="toast"></div>
 
+<<<<<<< HEAD
   <script src="assets/js/staffdash.js?v=20261228-curriculum-actions-v2"></script>
+=======
+  <script src="assets/js/staffdash.js?v=20261226-simple-status"></script>
+>>>>>>> a204887c5fb0bb7f4840f1c0c5e5b9a6d93aa2eb
   <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>

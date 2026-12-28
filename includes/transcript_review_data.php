@@ -10,26 +10,26 @@ if ($userId === '' || !in_array($role, ['staff', 'teacher'], true)) {
 }
 
 require_once __DIR__ . '/../config/db.php';
-if ($role === 'teacher') {
-    $access = $conn->prepare(
-        "SELECT EXISTS (
-            SELECT 1 FROM public.transfer_permissions p
-            JOIN public.users u ON u.user_id = p.instructor_id
-            WHERE p.instructor_id = :user_id AND p.is_active = TRUE AND u.role = 'teacher'
-        )"
-    );
-    $access->execute([':user_id' => $userId]);
-    if (!$access->fetchColumn()) {
-        http_response_code(403);
-        exit('คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน');
-    }
+require_once __DIR__ . '/../transfer_review_auth.php';
+if (!canReviewTransfer($conn, $userId, $role)) {
+    http_response_code(403);
+    exit('คุณไม่มีสิทธิ์ตรวจสอบคำขอเทียบโอน');
 }
 
 if (empty($_SESSION['transcript_review_csrf'])) {
     $_SESSION['transcript_review_csrf'] = bin2hex(random_bytes(32));
 }
 $csrfToken = (string) $_SESSION['transcript_review_csrf'];
-$requestListFilter = $user_role === 'teacher' ? "WHERE r.status = 'pending'" : '';
+$docsPage = max(1, (int) ($_GET['docs_page'] ?? 1));
+$docsCount = (int) $conn->query('SELECT count(*) FROM public.registration_documents')->fetchColumn();
+$docsPage = min($docsPage, max(1, (int) ceil($docsCount / 30)));
+$docsStmt = $conn->prepare("SELECT d.document_id,d.document_type,d.original_name,s.full_name
+    FROM public.registration_documents d JOIN public.students s ON s.user_id=d.user_id
+    ORDER BY d.created_at DESC,d.document_id DESC LIMIT 30 OFFSET ?");
+$docsStmt->bindValue(1, ($docsPage - 1) * 30, PDO::PARAM_INT);
+$docsStmt->execute();
+$registrationDocs = $docsStmt->fetchAll(PDO::FETCH_ASSOC);
+$requestListFilter = '';
 $requestsStmt = $conn->query(
     "SELECT r.request_id, r.student_id, r.original_file_name, r.submitted_at,
             r.created_at, r.status, r.approved_at, r.approved_by, r.approved_courses,
@@ -84,14 +84,16 @@ if (!$selectedRequest && $requests) {
 
 if ($selectedRequest) {
     $documentStmt = $conn->prepare(
-        "SELECT COALESCE(NULLIF(document_url, ''), file_path) AS document_data, mime_type
+        "SELECT COALESCE(NULLIF(document_url, ''), file_path) AS document_data, mime_type, registration_document_id
          FROM public.transcript_requests
          WHERE request_id = :request_id"
     );
     $documentStmt->execute([':request_id' => $selectedRequestId]);
     $document = $documentStmt->fetch(PDO::FETCH_ASSOC);
     if ($document) {
-        $selectedRequest['document_data'] = $document['document_data'];
+        $selectedRequest['document_data'] = !empty($document['registration_document_id'])
+            ? 'registration_documents.php?id=' . (int) $document['registration_document_id'] . '&inline=1'
+            : $document['document_data'];
         $selectedRequest['mime_type'] = $document['mime_type'];
     }
 
@@ -138,25 +140,21 @@ if ($selectedRequest) {
     }
 }
 
-$lessonsByCourse = [];
+$transferCourses=[];
+$transferPlan=null;
 if ($selectedRequest) {
-    $lessonsStmt = $conn->query(
-        'SELECT c.course_id, c.code AS course_code, c.name AS course_name,
-                l.lesson_id, l.position, l.title, l.content
-         FROM public.courses c
-         INNER JOIN public.lessons l ON l.course_id = c.course_id
-         ORDER BY c.name ASC, l.position ASC'
-    );
-    foreach ($lessonsStmt->fetchAll(PDO::FETCH_ASSOC) as $lesson) {
-        $courseId = (string) $lesson['course_id'];
-        if (!isset($lessonsByCourse[$courseId])) {
-            $lessonsByCourse[$courseId] = [
-                'code' => (string) ($lesson['course_code'] ?? ''),
-                'name' => (string) $lesson['course_name'],
-                'lessons' => [],
-            ];
-        }
-        $lessonsByCourse[$courseId]['lessons'][] = $lesson;
+    $planStmt=$conn->prepare("SELECT c.curriculum_id,c.name FROM public.student_curricula sc JOIN public.curricula c USING(curriculum_id)
+        WHERE sc.student_id=? AND sc.status='active' ORDER BY sc.enrolled_at DESC LIMIT 1");
+    $planStmt->execute([$selectedRequest['student_id']]); $transferPlan=$planStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    if ($transferPlan) {
+        $coursesStmt=$conn->prepare("SELECT c.course_id,COALESCE(c.official_code,c.code) code,c.name,c.credits,cc.requirement_type,sc.status enrollment_status,
+          EXISTS(SELECT 1 FROM public.course_transfer_approvals a WHERE a.student_id=? AND a.course_id=c.course_id) transferred
+          FROM public.curriculum_courses cc JOIN public.courses c USING(course_id)
+          LEFT JOIN public.student_courses sc ON sc.student_id=? AND sc.course_id=c.course_id
+          WHERE cc.curriculum_id=? AND (cc.requirement_type='required' OR cc.auto_enroll OR sc.course_id IS NOT NULL)
+          ORDER BY cc.curriculum_order NULLS LAST,c.code");
+        $coursesStmt->execute([$selectedRequest['student_id'],$selectedRequest['student_id'],$transferPlan['curriculum_id']]);
+        $transferCourses=$coursesStmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
 

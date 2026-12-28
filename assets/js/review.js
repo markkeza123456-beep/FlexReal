@@ -81,8 +81,8 @@
 
     form?.addEventListener('submit', async event => {
         event.preventDefault();
-        if (!form.querySelector('input[name="lesson_ids[]"]:checked')) {
-            message.textContent = 'กรุณาเลือกอย่างน้อยหนึ่งบทเรียนที่ให้ผ่าน';
+        if (!form.querySelector('input[name="course_ids[]"]:checked')) {
+            message.textContent = 'กรุณาเลือกอย่างน้อยหนึ่งรายวิชาที่อนุมัติ';
             return;
         }
         message.textContent = '';

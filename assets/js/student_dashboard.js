@@ -37,7 +37,7 @@ function showPage(pageKey) {
         }
     });
 
-    if (pageKey === 'lessons') renderLessons(dashboardState.registeredCourses);
+    if (pageKey === 'lessons') renderLessons(visibleSemesterCourses(dashboardState.registeredCourses));
     if (pageKey === 'reports') renderReports(dashboardState.courses, dashboardState.stats || {});
 }
 
@@ -140,16 +140,36 @@ function renderResumeLearning(courses) {
     card.innerHTML = `<div class="resume-learning-copy"><span class="resume-learning-eyebrow">${label}</span><h3>${escapeHtml(course.name)}</h3><p>บทที่ ${Number(lesson.position)} · ${escapeHtml(lesson.title || '')}</p>${lastSeen}</div><a class="resume-learning-button" href="${href}">${label}<span aria-hidden="true"> →</span></a>`;
 }
 
+function semesterName(n) {
+    return 'ม.' + (4 + Math.floor((Number(n) - 1) / 2)) + ' เทอม ' + ((Number(n) - 1) % 2 + 1);
+}
+function visibleSemesterCourses(courses) {
+    const term = document.getElementById('semesterFilter')?.value || 'all';
+    return term === 'all' ? courses : courses.filter(course => (course.semesters || []).includes(Number(term)));
+}
+function setupSemesterFilter(info) {
+    const select = document.getElementById('semesterFilter');
+    if (!select) return;
+    select.replaceChildren(new Option('ทุกภาคเรียน', 'all'));
+    for (const n of (info?.available || [])) select.add(new Option(semesterName(n), String(n)));
+    select.value = info?.current ? String(info.current) : 'all';
+    const lessonSelect = document.getElementById('lessonSemesterFilter');
+    if (lessonSelect) {
+        lessonSelect.replaceChildren(...[...select.options].map(option => option.cloneNode(true)));
+        lessonSelect.value = select.value;
+    }
+}
+
 function renderDashboardCourseList() {
     const select = document.getElementById('courseFilter');
     const search = document.getElementById('courseSearch');
     if (!select) return;
     const selected = select.value || 'all';
     select.replaceChildren(new Option('ทุกวิชา', 'all'));
-    dashboardState.courses.forEach((course) => select.add(new Option(course.name, String(course.subject_id))));
-    select.value = dashboardState.courses.some((course) => String(course.subject_id) === selected) ? selected : 'all';
+    visibleSemesterCourses(dashboardState.courses).forEach((course) => select.add(new Option(course.name, String(course.subject_id))));
+    select.value = visibleSemesterCourses(dashboardState.courses).some((course) => String(course.subject_id) === selected) ? selected : 'all';
     const term = String(search?.value || '').trim().toLocaleLowerCase('th-TH');
-    const visible = dashboardState.courses.filter((course) => {
+    const visible = visibleSemesterCourses(dashboardState.courses).filter((course) => {
         const matchesCourse = select.value === 'all' || String(course.subject_id) === select.value;
         const matchesSearch = !term || [course.name, course.code].filter(Boolean).join(' ').toLocaleLowerCase('th-TH').includes(term);
         return matchesCourse && matchesSearch;
@@ -529,6 +549,43 @@ async function submitGraduationRequest() {
     }
 }
 
+async function showCurriculumPreview() {
+    const panel = document.getElementById('curriculumPreview');
+    const select = document.getElementById('previewPlan');
+    const body = document.getElementById('previewCourses');
+    const summary = document.getElementById('previewSummary');
+    if (!panel || !select || !body || !summary) return;
+    let requestNumber = 0;
+    async function loadPlan(id = '') {
+        const current = ++requestNumber;
+        summary.textContent = 'กำลังโหลดรายวิชา...';
+        try {
+            const response = await fetch('student_dashboard_api.php?preview=1' + (id ? '&curriculum_id=' + encodeURIComponent(id) : ''), { credentials: 'same-origin' });
+            const data = await response.json();
+            if (!response.ok || data.status !== 'success') throw new Error('preview');
+            if (current !== requestNumber) return;
+            if (!select.options.length) {
+                (data.plans || []).forEach(plan => select.add(new Option(plan.name, String(plan.id))));
+            }
+            if (!select.options.length) return;
+            panel.hidden = false;
+            select.value = String(data.curriculum_id);
+            body.innerHTML = (data.courses || []).map(course => `<tr>
+                <td>${escapeHtml(course.code)}</td>
+                <td>${escapeHtml(course.name)} ${course.choice_group ? '<small>· ' + escapeHtml(course.choice_group) + '</small>' : ''}</td>
+                <td>${escapeHtml(course.credits)}</td>
+                <td>${escapeHtml((course.semesters || []).map(n => 'ม.' + (4 + Math.floor((Number(n) - 1) / 2)) + '/' + ((Number(n) - 1) % 2 + 1)).join(', '))}</td>
+            </tr>`).join('');
+            summary.textContent = `รายวิชา ${(data.courses || []).length} รายการ · ใช้สำหรับดูตัวอย่าง กรุณาติดต่อเจ้าหน้าที่เพื่อกำหนดแผนเรียน`;
+        } catch (error) {
+            summary.textContent = 'โหลดหลักสูตรตัวอย่างไม่สำเร็จ กรุณาลองอีกครั้ง';
+            panel.hidden = false;
+        }
+    }
+    select.addEventListener('change', () => loadPlan(select.value));
+    await loadPlan();
+}
+
 async function loadDashboardData() {
     const response = await fetch('student_dashboard_api.php', {
         credentials: 'same-origin'
@@ -540,6 +597,7 @@ async function loadDashboardData() {
     }
 
     const registeredCourses = Array.isArray(result.courses) ? result.courses : [];
+    if (!registeredCourses.length) showCurriculumPreview();
     const registeredIds = new Set(registeredCourses.map((course) => String(course.subject_id)));
     const catalogCourses = Array.isArray(result.catalog_courses) ? result.catalog_courses : [];
     const unassignedCourses = catalogCourses
@@ -568,9 +626,10 @@ async function loadDashboardData() {
         stats: result.stats || {}
     };
 
+    setupSemesterFilter(result.semesters);
     updateProfile(dashboardState.student);
     updateStats(result.stats || {}, dashboardState.courses);
-    renderLessons(dashboardState.registeredCourses);
+    renderLessons(visibleSemesterCourses(dashboardState.registeredCourses));
     renderReports(dashboardState.courses, dashboardState.stats);
     renderResumeLearning(dashboardState.registeredCourses);
     renderDashboardCourseList();
@@ -1003,3 +1062,15 @@ function changePassword() {
         .catch(error => showFeedback('error', error.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ'))
         .finally(() => { btn.disabled = false; btn.textContent = 'เปลี่ยนรหัสผ่าน'; });
 }
+
+document.getElementById('semesterFilter')?.addEventListener('change', () => {
+    const lessonSelect = document.getElementById('lessonSemesterFilter');
+    if (lessonSelect) lessonSelect.value = document.getElementById('semesterFilter').value;
+    renderDashboardCourseList();
+    renderLessons(visibleSemesterCourses(dashboardState.registeredCourses));
+});
+document.getElementById('lessonSemesterFilter')?.addEventListener('change', (event) => {
+    document.getElementById('semesterFilter').value = event.target.value;
+    renderDashboardCourseList();
+    renderLessons(visibleSemesterCourses(dashboardState.registeredCourses));
+});

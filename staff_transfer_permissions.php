@@ -44,13 +44,13 @@ function hTransferPermission(?string $value): string
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>จัดการสิทธิ์เทียบโอน | Flexible Learning Hub</title>
+  <title>จัดการสิทธิ์อนุมัติจบการศึกษา | Flexible Learning Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/staffdash.css?v=20261021-login-shared-background" />
   <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2" />
-  <script src="assets/js/staff_transfer_permissions.js" defer></script>
+  <script src="assets/js/staff_transfer_permissions.js?v=20261226-graduation" defer></script>
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
 </head>
 <body>
@@ -69,8 +69,8 @@ function hTransferPermission(?string $value): string
       <section class="page active">
         <div class="page-header">
           <div>
-            <div class="page-title">จัดการสิทธิ์เทียบโอนหน่วยกิต</div>
-            <div class="page-sub">กำหนดว่าอาจารย์คนใดสามารถเข้าถึงหน้าจัดการคำขอเทียบโอนได้</div>
+            <div class="page-title">จัดการสิทธิ์อนุมัติจบการศึกษาหน่วยกิต</div>
+            <div class="page-sub">กำหนดว่าอาจารย์คนใดสามารถเข้าถึงหน้าการอนุมัติจบการศึกษาได้</div>
           </div>
         </div>
 
@@ -82,7 +82,7 @@ function hTransferPermission(?string $value): string
               <p class="permission-empty">ไม่พบรายชื่ออาจารย์ในระบบ</p>
             <?php else: ?>
               <table class="data-table">
-                <thead><tr><th>รหัสอาจารย์</th><th>ชื่ออาจารย์</th><th>อีเมล</th><th>สิทธิ์เทียบโอน</th><th>จัดการ</th></tr></thead>
+                <thead><tr><th>รหัสอาจารย์</th><th>ชื่ออาจารย์</th><th>อีเมล</th><th>สิทธิ์อนุมัติจบการศึกษา</th><th>จัดการ</th></tr></thead>
                 <tbody>
                 <?php foreach ($teachers as $teacher): $isEnabled = filter_var($teacher['has_transfer_permission'], FILTER_VALIDATE_BOOLEAN); ?>
                   <tr data-teacher-row="<?= hTransferPermission((string) $teacher['user_id']) ?>" data-enabled="<?= $isEnabled ? '1' : '0' ?>">

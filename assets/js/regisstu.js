@@ -25,8 +25,8 @@
   };
 
   const roleFieldMap = {
-    student: ['student-field', 'cert-field'],
-    teacher: ['cert-field'],
+    student: ['student-field'],
+    teacher: [],
     parent: ['parent-field'],
   };
 
@@ -44,6 +44,23 @@
     slider.style.left = activeTab.offsetLeft + 'px';
     slider.style.width = activeTab.offsetWidth + 'px';
   }
+
+  function filterPreferredPlans() {
+    const level = document.getElementById('level')?.value || '';
+    const select = document.getElementById('preferred_curriculum');
+    if (!select) return;
+    const previous = select.value;
+    const plans = JSON.parse(select.dataset.plans || '[]');
+    const placeholder = new Option(level ? 'เลือกสายการเรียน' : 'เลือกระดับชั้นก่อน', '', false, true);
+    placeholder.disabled = true;
+    select.replaceChildren(placeholder);
+    for (const plan of plans) {
+      if (plan.level === level) select.add(new Option(plan.name, String(plan.curriculum_id)));
+    }
+    if ([...select.options].some(option => option.value === previous) && previous) select.value = previous;
+  }
+  document.getElementById('level')?.addEventListener('change', filterPreferredPlans);
+  filterPreferredPlans();
 
   function switchRole(role) {
     tabs.forEach((tab) => {
@@ -93,22 +110,6 @@
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => switchRole(tab.dataset.role));
   });
-
-  const fileInput = document.getElementById('cert');
-  const fileDisplay = document.getElementById('fileDisplay');
-  const fileName = document.getElementById('fileName');
-
-  fileInput?.addEventListener('change', () => {
-    const file = fileInput.files[0];
-    if (file) {
-      fileName.textContent = file.name;
-      fileDisplay.classList.add('has-file');
-    } else {
-      fileName.textContent = 'คลิกเพื่อเลือกไฟล์';
-      fileDisplay.classList.remove('has-file');
-    }
-  });
-
 
 
   function collectPin(wrapId) {
@@ -323,6 +324,9 @@
       valid = setError('field-lastname', 'lastname-error', 'กรุณากรอกนามสกุล') && valid;
     }
 
+    if (currentRole === 'student' && !valueOf('preferred_curriculum')) {
+      valid = setError('field-preferred-plan', 'preferred-plan-error', 'กรุณาเลือกสายการเรียน') && valid;
+    }
     if (currentRole === 'student' && !valueOf('level')) {
       valid = setError('field-level', 'level-error', 'กรุณาเลือกระดับชั้น') && valid;
     }
@@ -349,16 +353,16 @@
     }
 
 
-    if (currentRole === 'student' || currentRole === 'teacher') {
-      if (fileInput) {
-        if (!fileInput.files[0]) {
-          valid = setError('field-cert', 'cert-error', 'กรุณาแนบไฟล์วุฒิการศึกษา') && valid;
-        } else if (fileInput.files[0].size > 5 * 1024 * 1024) {
-          valid = setError('field-cert', 'cert-error', 'ไฟล์ต้องมีขนาดไม่เกิน 5MB') && valid;
+    if (currentRole === 'student') {
+      for (const [id, label, required] of [['qualification', 'วุฒิการศึกษา', true], ['transfer', 'เอกสารเทียบโอน', false]]) {
+        const file = document.getElementById(id)?.files?.[0];
+        if (!file && required) {
+          valid = setError('field-' + id, id + '-error', 'กรุณาแนบ' + label) && valid;
+        } else if (file && (file.size > 5 * 1024 * 1024 || !/\.(pdf|jpe?g|png)$/i.test(file.name))) {
+          valid = setError('field-' + id, id + '-error', 'ใช้ไฟล์ PDF, JPG หรือ PNG ขนาดไม่เกิน 5 MB') && valid;
         }
       }
     }
-
 
     const password = valueOf('password');
     const confirmPassword = valueOf('confirm');
