@@ -41,9 +41,10 @@ function electiveCredits(PDO $conn, string $studentId, string $curriculumId): fl
     $stmt = $conn->prepare(
         "SELECT COALESCE(SUM(c.credits), 0)
          FROM public.student_courses sc
-         JOIN public.curriculum_courses cc ON cc.course_id = sc.course_id AND cc.curriculum_id = :curriculum_id AND cc.requirement_type = 'elective'
          JOIN public.courses c ON c.course_id = sc.course_id
-         WHERE sc.student_id = :student_id AND LOWER(COALESCE(sc.status, 'active')) IN ('active', 'passed', 'completed', 'tr')"
+         LEFT JOIN public.curriculum_courses cc ON cc.course_id = sc.course_id AND cc.curriculum_id = :curriculum_id
+         WHERE sc.student_id = :student_id AND LOWER(COALESCE(sc.status, 'active')) IN ('active', 'passed', 'completed', 'tr')
+           AND (cc.requirement_type = 'elective' OR (cc.course_id IS NULL AND LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก')))"
     );
     $stmt->execute([':curriculum_id' => $curriculumId, ':student_id' => $studentId]);
     return (float) $stmt->fetchColumn();
@@ -84,10 +85,16 @@ try {
         $requiredCredits = max(0.0, (float) $plan['elective_credit_requirement']);
 
         $course = $conn->prepare(
-            "SELECT c.credits, cc.requirement_type
-             FROM public.curriculum_courses cc
-             JOIN public.courses c ON c.course_id = cc.course_id
-             WHERE cc.curriculum_id = :curriculum_id AND cc.course_id = :course_id AND c.status = 'active'"
+            "SELECT c.credits,
+                    CASE
+                      WHEN cc.requirement_type = 'elective' THEN 'elective'
+                      WHEN cc.requirement_type IS NULL AND LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective'
+                      ELSE cc.requirement_type
+                    END AS requirement_type
+             FROM public.courses c
+             LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = :curriculum_id AND cc.course_id = c.course_id
+             WHERE c.course_id = :course_id AND c.status = 'active'
+               AND (cc.course_id IS NOT NULL OR LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก'))"
         );
         $course->execute([':curriculum_id' => $curriculumId, ':course_id' => $courseId]);
         $courseRow = $course->fetch(PDO::FETCH_ASSOC);
@@ -147,15 +154,20 @@ try {
 
     $stmt = $conn->prepare(
         "SELECT sc.curriculum_id, COALESCE(cur.elective_credit_requirement, 21)::numeric AS elective_credit_requirement,
-                cc.requirement_type, COALESCE(c.credits, 0)::numeric AS course_credits,
+                CASE
+                  WHEN cc.requirement_type = 'elective' THEN 'elective'
+                  WHEN cc.requirement_type IS NULL AND LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective'
+                  ELSE cc.requirement_type
+                END AS requirement_type, COALESCE(c.credits, 0)::numeric AS course_credits,
                 EXISTS (SELECT 1 FROM public.student_courses enrolled
                         WHERE enrolled.student_id = :enrolled_student_id AND enrolled.course_id = c.course_id
                           AND LOWER(COALESCE(enrolled.status, 'active')) IN ('active', 'passed', 'completed', 'tr')) AS is_enrolled
          FROM public.student_curricula sc
          JOIN public.curricula cur USING (curriculum_id)
-         JOIN public.curriculum_courses cc ON cc.curriculum_id = sc.curriculum_id AND cc.course_id = :course_id
-         JOIN public.courses c ON c.course_id = cc.course_id
+         JOIN public.courses c ON c.course_id = :course_id
+         LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = sc.curriculum_id AND cc.course_id = c.course_id
          WHERE sc.student_id = :active_student_id AND sc.status = 'active'
+           AND (cc.course_id IS NOT NULL OR LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก'))
          ORDER BY sc.enrolled_at DESC LIMIT 1"
     );
     $stmt->execute([':enrolled_student_id' => $studentId, ':active_student_id' => $studentId, ':course_id' => $courseId]);

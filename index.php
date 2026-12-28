@@ -111,7 +111,7 @@ try {
     }
     unset($hubCourseRow);
     if ($hubRole === 'student') {
-        $hubCourses = array_values(array_filter($hubCourses, static fn($course) => !empty($course['in_curriculum'])));
+        $hubCourses = array_values(array_filter($hubCourses, static fn($course) => !empty($course['in_curriculum']) || ($course['subject_type'] ?? '') === 'elective'));
         $electiveProgressStmt = $conn->prepare(
             "WITH active_plan AS (
                 SELECT sc.curriculum_id, cur.elective_credit_requirement
@@ -120,11 +120,14 @@ try {
                 ORDER BY sc.enrolled_at DESC LIMIT 1
              )
              SELECT active_plan.elective_credit_requirement,
-                    COALESCE(SUM(c.credits) FILTER (WHERE LOWER(COALESCE(enrolled.status, '')) IN ('active', 'passed', 'completed', 'tr')), 0) AS selected_credits
+                    COALESCE(SUM(c.credits) FILTER (
+                        WHERE LOWER(COALESCE(enrolled.status, '')) IN ('active', 'passed', 'completed', 'tr')
+                          AND (cc.requirement_type = 'elective' OR (cc.course_id IS NULL AND LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก')))
+                    ), 0) AS selected_credits
              FROM active_plan
-             LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_plan.curriculum_id AND cc.requirement_type = 'elective'
-             LEFT JOIN public.courses c ON c.course_id = cc.course_id
-             LEFT JOIN public.student_courses enrolled ON enrolled.student_id = :enrolled_student_id AND enrolled.course_id = cc.course_id
+             LEFT JOIN public.student_courses enrolled ON enrolled.student_id = :enrolled_student_id
+             LEFT JOIN public.courses c ON c.course_id = enrolled.course_id
+             LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_plan.curriculum_id AND cc.course_id = enrolled.course_id
              GROUP BY active_plan.elective_credit_requirement"
         );
         $electiveProgressStmt->execute([':active_student_id' => $hubUserId, ':enrolled_student_id' => $hubUserId]);
@@ -192,13 +195,27 @@ try {
 $hubSemesterView = ['courses'=>[], 'available'=>[], 'current'=>0];
 $hubSemester = 0;
 $hubVisibleCourses = $hubCourses;
+$hubUnenrolledCourses = [];
 if ($hubRole === 'student' && !$hubLoadError) {
     try {
         $hubSemesterView = studentSemesterView($conn,$hubUserId);
         $requestedSemester = (int)($_GET['semester'] ?? $hubSemesterView['current']);
         $hubSemester = $requestedSemester === 0 || in_array($requestedSemester,$hubSemesterView['available'],true) ? $requestedSemester : $hubSemesterView['current'];
-        if ($hubSemester) $hubVisibleCourses = array_values(array_filter($hubCourses,static fn($c)=>in_array($hubSemester,$hubSemesterView['courses'][(string)$c['course_id']]??[],true)));
+        if ($hubSemester) $hubVisibleCourses = array_values(array_filter($hubCourses, static function ($course) use ($hubSemesterView, $hubSemester): bool {
+            $courseTerms = $hubSemesterView['courses'][(string) $course['course_id']] ?? [];
+            return $courseTerms === [] || in_array($hubSemester, $courseTerms, true);
+        }));
     } catch (Throwable $error) { error_log('Student semester view failed: '.$error->getMessage()); }
+}
+if ($hubRole === 'student' && !$hubLoadError) {
+    $visibleCourseIds = array_fill_keys(array_map(static fn($course) => (string) $course['course_id'], $hubVisibleCourses), true);
+    $hubUnenrolledCourses = array_values(array_filter($hubCourses, static function ($course) use ($visibleCourseIds): bool {
+        if (!empty($course['is_enrolled'])) return false;
+        $isElectiveOption = ($course['subject_type'] ?? '') === 'elective';
+        return $isElectiveOption || isset($visibleCourseIds[(string) $course['course_id']]);
+    }));
+} else {
+    $hubUnenrolledCourses = array_values(array_filter($hubVisibleCourses, static fn($course) => empty($course['is_enrolled'])));
 }
 $hubInstructor = $hubInstructors[0] ?? null;
 $hubInstructorName = trim((string) ($hubInstructor['full_name'] ?? '')) ?: 'ยังไม่กำหนดอาจารย์ผู้สอน';
@@ -333,7 +350,7 @@ $hubClientCourse = $hubCourse ? [
                 </div>
                 <div class="course-carousel">
                     <button class="carousel-control" type="button" aria-label="เลื่อนวิชาที่ยังไม่เรียนไปทางซ้าย" onclick="scrollCourseCarousel('elective-course-grid', -1)">‹</button>
-                    <div class="grid" id="elective-course-grid"><?php foreach ($hubVisibleCourses as $course) if (empty($course['is_enrolled'])) echo hubCard($course); ?><?php if (!$hubCourses): ?><p class="course-loading">ยังไม่มีรายวิชาในแผนที่ยืนยัน</p><?php endif; ?></div>
+                    <div class="grid" id="elective-course-grid"><?php foreach ($hubUnenrolledCourses as $course) echo hubCard($course); ?><?php if (!$hubUnenrolledCourses): ?><p class="course-loading">ไม่มีวิชาให้ลงทะเบียนในภาคเรียนนี้ หรือเลือกวิชาเลือกครบตามหน่วยกิตแล้ว</p><?php endif; ?></div>
                     <button class="carousel-control" type="button" aria-label="เลื่อนวิชาที่ยังไม่เรียนไปทางขวา" onclick="scrollCourseCarousel('elective-course-grid', 1)">›</button>
                 </div>
             </div>
