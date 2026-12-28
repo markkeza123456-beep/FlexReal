@@ -569,6 +569,11 @@ body {
 
 
 .action-btns { display: flex; gap: 6px; flex-wrap: nowrap; }
+.curriculum-actions-heading { width: 250px; min-width: 250px; }
+.curriculum-actions-cell { min-width: 250px; }
+.curriculum-actions { align-items: center; }
+.curriculum-actions .btn-icon { flex: 0 0 auto; white-space: nowrap; }
+.curriculum-action-manage { color: var(--blue); border-color: var(--border); }
 .btn-icon {
   min-width: 60px; min-height: 34px; padding: 6px 10px; border-radius: 8px;
   font-family: inherit; font-size: .82rem; font-weight: 600; line-height: 1.2;

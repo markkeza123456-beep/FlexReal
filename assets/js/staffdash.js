@@ -670,9 +670,9 @@
           <td>${escapeHtml(curriculum.updated_by_name || curriculum.created_by_name || '-')}</td>
           <td>${formatRegistrationDate(curriculum.created_at)}</td>
           <td>${formatRegistrationDate(curriculum.updated_at)}</td>
-          <td>
-            <div class="action-btns">
-              <button type="button" class="btn-icon" style="color:var(--blue); border-color:var(--border);" onclick="manageCurriculumSubjects('${curriculum.id}', '${curriculum.name}')" title="จัดการวิชาเข้าหลักสูตร">จัดการ</button>
+          <td class="curriculum-actions-cell">
+            <div class="action-btns curriculum-actions">
+              <button type="button" class="btn-icon curriculum-action-manage" onclick="manageCurriculumSubjects('${curriculum.id}', '${curriculum.name}')" title="จัดการวิชาเข้าหลักสูตร">จัดการวิชา</button>
               <button type="button" class="btn-icon edit" onclick="editCurriculum('${curriculum.id}')">แก้ไข</button>
               <button type="button" class="btn-icon del" onclick="deleteCurriculum('${curriculum.id}')">ลบ</button>
             </div>
@@ -737,7 +737,7 @@
   });
 
   window.deleteCurriculum = id => {
-    openModal('ลบหลักสูตร', 'ยืนยันการลบหลักสูตรนี้หรือไม่?', async () => {
+    openModal('ลบหลักสูตร', 'การลบจะนำหลักสูตรออกจากระบบ และลบข้อมูลการลงทะเบียน ความคืบหน้า และผลแบบทดสอบของนักเรียนที่ผูกกับหลักสูตรนี้ด้วย ยืนยันลบหรือไม่?', async () => {
       const formData = new FormData();
       formData.append('action', 'deleteCurriculum');
       formData.append('id', id);

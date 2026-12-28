@@ -54,7 +54,7 @@ if ($displayName !== '') {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261022-profile-thai-line-height" />
+  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261228-curriculum-actions-v2" />
   <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2" />
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-centered-mobile-logout">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
@@ -230,7 +230,7 @@ if ($displayName !== '') {
                 <th>ผู้แก้ไขล่าสุด</th>
                 <th>สร้างเมื่อ</th>
                 <th>แก้ไขล่าสุด</th>
-                <th style="width:140px;">จัดการ</th>
+                <th class="curriculum-actions-heading">จัดการ</th>
               </tr>
             </thead>
             <tbody id="curriculumBody">
@@ -850,7 +850,7 @@ if ($displayName !== '') {
 
   <div class="toast" id="toast"></div>
 
-  <script src="assets/js/staffdash.js?v=20261028-dashboard-search-removed"></script>
+  <script src="assets/js/staffdash.js?v=20261228-curriculum-actions-v2"></script>
   <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
