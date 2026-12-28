@@ -54,7 +54,7 @@ if ($displayName !== '') {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261228-curriculum-actions-v2" />
+  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261228-elective-credit-cap-v1" />
   <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2" />
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-centered-mobile-logout">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
@@ -302,6 +302,13 @@ if ($displayName !== '') {
                 <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
             </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="cf-elective-credits">หน่วยกิตวิชาเลือกที่ต้องสะสมก่อนจบ</label>
+            <div class="input-wrap">
+              <input type="number" id="cf-elective-credits" min="0" max="999" step="0.5" value="21" required />
+            </div>
+            <small class="form-hint">ระบบจะหยุดรับลงทะเบียนวิชาเลือกเมื่อครบยอดนี้</small>
           </div>
           <label><input type="checkbox" id="cf-accepting"> เปิดรับสมัครสายนี้</label>
           <div class="form-field">
@@ -866,11 +873,7 @@ if ($displayName !== '') {
 
   <div class="toast" id="toast"></div>
 
-<<<<<<< HEAD
-  <script src="assets/js/staffdash.js?v=20261228-curriculum-actions-v2"></script>
-=======
-  <script src="assets/js/staffdash.js?v=20261226-simple-status"></script>
->>>>>>> a204887c5fb0bb7f4840f1c0c5e5b9a6d93aa2eb
+  <script src="assets/js/staffdash.js?v=20261228-elective-credit-cap-v1"></script>
   <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>

@@ -746,22 +746,11 @@
           <td>${escapeHtml(curriculum.updated_by_name || curriculum.created_by_name || '-')}</td>
           <td>${formatRegistrationDate(curriculum.created_at)}</td>
           <td>${formatRegistrationDate(curriculum.updated_at)}</td>
-<<<<<<< HEAD
           <td class="curriculum-actions-cell">
             <div class="action-btns curriculum-actions">
               <button type="button" class="btn-icon curriculum-action-manage" onclick="manageCurriculumSubjects('${curriculum.id}', '${curriculum.name}')" title="จัดการวิชาเข้าหลักสูตร">จัดการวิชา</button>
-              <button type="button" class="btn-icon edit" onclick="editCurriculum('${curriculum.id}')">แก้ไข</button>
-              <button type="button" class="btn-icon del" onclick="deleteCurriculum('${curriculum.id}')">ลบ</button>
-=======
-          <td>
-            <div class="action-btns">
-              ${Number(curriculum.is_template)
-                ? `<button type="button" class="btn-icon" onclick="manageCurriculumSubjects('${curriculum.id}', '')">ดูวิชา</button>
-                   <button type="button" class="btn-icon edit" onclick="copyCurriculumTemplate('${curriculum.id}')">คัดลอกหลักสูตร</button>`
-                : `<button type="button" class="btn-icon" onclick="manageCurriculumSubjects('${curriculum.id}', '')">จัดการวิชา</button>`}
-              ${Number(curriculum.is_template) ? '' : `<button type="button" class="btn-icon edit" onclick="editCurriculum('${curriculum.id}')">แก้ไข</button>
-              <button type="button" class="btn-icon del" onclick="deleteCurriculum('${curriculum.id}')">ลบ</button>`}
->>>>>>> a204887c5fb0bb7f4840f1c0c5e5b9a6d93aa2eb
+              <button type="button" class="btn-icon edit" onclick="editCurriculum('${curriculum.id}')" title="${Number(curriculum.is_template) ? 'คัดลอกต้นแบบเพื่อแก้ไข' : 'แก้ไขหลักสูตร'}">แก้ไข</button>
+              <button type="button" class="btn-icon del" onclick="deleteCurriculum('${curriculum.id}')" title="${Number(curriculum.is_template) ? 'หลักสูตรต้นแบบลบไม่ได้' : 'ลบหลักสูตร'}" ${Number(curriculum.is_template) ? 'disabled' : ''}>ลบ</button>
             </div>
           </td>
         </tr>
@@ -806,6 +795,10 @@
     if (!curriculum) {
       return;
     }
+    if (Number(curriculum.is_template)) {
+      copyCurriculumTemplate(id);
+      return;
+    }
 
     document.getElementById('curriculumFormTitle').textContent = 'แก้ไขหลักสูตร';
     document.getElementById('cf-id').value = curriculum.id;
@@ -814,6 +807,7 @@
     document.getElementById('cf-level').value = curriculum.level;
     document.getElementById('cf-year').value = curriculum.year || '';
     document.getElementById('cf-desc').value = curriculum.description || '';
+    document.getElementById('cf-elective-credits').value = curriculum.elective_credit_requirement ?? 21;
     document.getElementById('cf-status').value = curriculum.status;
     document.getElementById('cf-accepting').checked = Number(curriculum.accepting_students) === 1;
     goTo('curriculum-add');
@@ -830,6 +824,7 @@
     formData.append('level', document.getElementById('cf-level').value);
     formData.append('year', document.getElementById('cf-year').value);
     formData.append('description', document.getElementById('cf-desc').value);
+    formData.append('elective_credit_requirement', document.getElementById('cf-elective-credits').value);
     formData.append('status', document.getElementById('cf-status').value);
     formData.append('accepting_students', document.getElementById('cf-accepting').checked ? '1' : '0');
 

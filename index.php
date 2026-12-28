@@ -34,7 +34,7 @@ function hubCard(array $course): string {
     $cover = $image !== null
         ? '<img src="' . hubEscape($image) . '" alt="ภาพปกวิชา ' . hubEscape($name) . '" loading="lazy">'
         : '<div class="course-cover-placeholder" role="img" aria-label="ไม่มีภาพปกวิชา"><i class="fa-solid fa-book-open" aria-hidden="true"></i></div>';
-    return '<a class="card" href="index.php?subject_id=' . rawurlencode($id) . '">' . $cover . '<div class="card-content"><span class="card-tag ' . $type . '">' . $tag . '</span><h3>' . hubEscape($name) . '</h3><p>คลิกเพื่อดูรายละเอียด</p><div class="card-meta">รหัสวิชา: ' . hubEscape($id) . ' · ' . $status . '</div></div></a>';
+    return '<a class="card" href="index.php?subject_id=' . rawurlencode($id) . '">' . $cover . '<div class="card-content"><span class="card-tag ' . $type . '">' . $tag . '</span><h3>' . hubEscape($name) . '</h3><p>คลิกเพื่อดูรายละเอียด</p><div class="card-meta">' . hubEscape($course['credits'] ?? 0) . ' หน่วยกิต · รหัสวิชา: ' . hubEscape($id) . ' · ' . $status . '</div></div></a>';
 }
 function hubLessonList(array $lessons): string {
     if (!$lessons) return '<div class="assignment-empty-state">วิชานี้ยังไม่มีบทเรียน</div>';
@@ -96,16 +96,43 @@ $hubLessons = [];
 $hubInstructors = [];
 $hubLoadError = false;
 $hubPlans = []; $hubPreview = []; $hubPlanId = ''; $hubPlanPage = 1; $hubPreviewTotal = 0;
+$hubElectiveProgress = null;
 try {
     require_once __DIR__ . '/config/db.php';
     require_once __DIR__ . '/student_semester_lib.php';
-    $courseSql = "SELECT c.course_id, c.code, c.name, c.description, c.image_path, CASE WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('required', 'compulsory', 'mandatory', 'บังคับ', 'วิชาบังคับ') THEN 'compulsory' WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective' ELSE NULL END AS subject_type, (cc.course_id IS NOT NULL) AS in_curriculum, (sc.course_id IS NOT NULL) AS is_enrolled FROM public.courses c LEFT JOIN LATERAL (SELECT curriculum_id FROM public.student_curricula WHERE student_id = :student_id AND status = 'active' ORDER BY enrolled_at DESC LIMIT 1) active_curriculum ON true LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_curriculum.curriculum_id AND cc.course_id = c.course_id LEFT JOIN public.student_courses sc ON sc.course_id = c.course_id AND sc.student_id = :student_id AND LOWER(sc.status) IN ('active','passed','completed','tr') WHERE c.status = 'active' ORDER BY (cc.course_id IS NULL), c.name";
+    $courseSql = "SELECT c.course_id, c.code, c.name, c.description, c.image_path, c.credits, CASE WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('required', 'compulsory', 'mandatory', 'บังคับ', 'วิชาบังคับ') THEN 'compulsory' WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective' ELSE NULL END AS subject_type, (cc.course_id IS NOT NULL) AS in_curriculum, (sc.course_id IS NOT NULL) AS is_enrolled FROM public.courses c LEFT JOIN LATERAL (SELECT curriculum_id FROM public.student_curricula WHERE student_id = :student_id AND status = 'active' ORDER BY enrolled_at DESC LIMIT 1) active_curriculum ON true LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_curriculum.curriculum_id AND cc.course_id = c.course_id LEFT JOIN public.student_courses sc ON sc.course_id = c.course_id AND sc.student_id = :student_id AND LOWER(sc.status) IN ('active','passed','completed','tr') WHERE c.status = 'active' ORDER BY (cc.course_id IS NULL), c.name";
     $courseStatement = $conn->prepare($courseSql);
     $studentIdForQuery = $hubRole === 'student' ? $hubUserId : '';
     $courseStatement->execute([':student_id' => $studentIdForQuery]);
     $hubCourses = $courseStatement->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    foreach ($hubCourses as &$hubCourseRow) {
+        $hubCourseRow['in_curriculum'] = in_array(strtolower((string) ($hubCourseRow['in_curriculum'] ?? '')), ['1', 't', 'true', 'yes'], true);
+        $hubCourseRow['is_enrolled'] = in_array(strtolower((string) ($hubCourseRow['is_enrolled'] ?? '')), ['1', 't', 'true', 'yes'], true);
+    }
+    unset($hubCourseRow);
     if ($hubRole === 'student') {
-        $hubCourses = array_values(array_filter($hubCourses, static fn($course) => !empty($course['in_curriculum']) && !empty($course['is_enrolled'])));
+        $hubCourses = array_values(array_filter($hubCourses, static fn($course) => !empty($course['in_curriculum'])));
+        $electiveProgressStmt = $conn->prepare(
+            "WITH active_plan AS (
+                SELECT sc.curriculum_id, cur.elective_credit_requirement
+                FROM public.student_curricula sc JOIN public.curricula cur USING (curriculum_id)
+                WHERE sc.student_id = :active_student_id AND sc.status = 'active'
+                ORDER BY sc.enrolled_at DESC LIMIT 1
+             )
+             SELECT active_plan.elective_credit_requirement,
+                    COALESCE(SUM(c.credits) FILTER (WHERE LOWER(COALESCE(enrolled.status, '')) IN ('active', 'passed', 'completed', 'tr')), 0) AS selected_credits
+             FROM active_plan
+             LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_plan.curriculum_id AND cc.requirement_type = 'elective'
+             LEFT JOIN public.courses c ON c.course_id = cc.course_id
+             LEFT JOIN public.student_courses enrolled ON enrolled.student_id = :enrolled_student_id AND enrolled.course_id = cc.course_id
+             GROUP BY active_plan.elective_credit_requirement"
+        );
+        $electiveProgressStmt->execute([':active_student_id' => $hubUserId, ':enrolled_student_id' => $hubUserId]);
+        $electiveProgressRow = $electiveProgressStmt->fetch(PDO::FETCH_ASSOC);
+        if ($electiveProgressRow) $hubElectiveProgress = [
+            'selected' => (float) ($electiveProgressRow['selected_credits'] ?? 0),
+            'required' => (float) ($electiveProgressRow['elective_credit_requirement'] ?? 21),
+        ];
     } elseif ($hubRole === '') {
         $openIds = $conn->query("SELECT DISTINCT cc.course_id FROM public.curriculum_courses cc JOIN public.curricula c USING(curriculum_id) WHERE c.accepting_students AND c.status='active' AND NOT c.is_template")->fetchAll(PDO::FETCH_COLUMN);
         $openIds = array_fill_keys(array_map('strval',$openIds),true);
@@ -136,6 +163,7 @@ try {
         $detailStatement = $conn->prepare("SELECT c.course_id, c.code, c.name, c.description, c.image_path, c.credits, CASE WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('required', 'compulsory', 'mandatory', 'บังคับ', 'วิชาบังคับ') THEN 'compulsory' WHEN LOWER(TRIM(COALESCE(cc.requirement_type, c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective' ELSE NULL END AS subject_type, (sc.course_id IS NOT NULL) AS is_enrolled FROM public.courses c LEFT JOIN LATERAL (SELECT curriculum_id FROM public.student_curricula WHERE student_id = :student_id AND status = 'active' ORDER BY enrolled_at DESC LIMIT 1) active_curriculum ON true LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_curriculum.curriculum_id AND cc.course_id = c.course_id LEFT JOIN public.student_courses sc ON sc.course_id = c.course_id AND sc.student_id = :student_id AND LOWER(sc.status) IN ('active','passed','completed','tr') WHERE c.status = 'active' AND c.course_id::text = :id LIMIT 1");
         $detailStatement->execute([':student_id' => $studentIdForQuery, ':id' => $requestedCourse]);
         $hubCourse = $detailStatement->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($hubCourse) $hubCourse['is_enrolled'] = in_array(strtolower((string) ($hubCourse['is_enrolled'] ?? '')), ['1', 't', 'true', 'yes'], true);
         if (in_array($hubRole, ['student',''], true) && $hubCourse && !in_array((string)$hubCourse['course_id'], array_map(static fn($c) => (string)$c['course_id'], $hubCourses), true)) {
             $hubCourse = null;
         }
@@ -180,6 +208,7 @@ $hubDetailActive = $hubCourse !== null;
 $hubClientCourses = array_map(static fn(array $course): array => [
     'course_id' => $course['course_id'] ?? '',
     'name' => $course['name'] ?? '',
+    'credits' => $course['credits'] ?? 0,
     'subject_type' => $course['subject_type'] ?? null,
     'image_path' => $course['image_path'] ?? '',
     'is_enrolled' => $course['is_enrolled'] ?? false,
@@ -280,6 +309,13 @@ $hubClientCourse = $hubCourse ? [
         </form>
         <?php endif; ?>
         <div id="student-course-sections" style="display:<?= $hubRole === 'student' ? 'block' : 'none' ?>">
+            <?php if ($hubElectiveProgress !== null): $electiveTarget = max(0.0, (float) $hubElectiveProgress['required']); $electiveSelected = max(0.0, (float) $hubElectiveProgress['selected']); $electiveRemaining = max(0.0, $electiveTarget - $electiveSelected); ?>
+            <div style="margin:0 0 20px;padding:16px 20px;background:#fff;border:1px solid #d7e2f0;border-radius:14px;box-shadow:0 6px 18px rgba(34,56,80,.06)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><strong>หน่วยกิตวิชาเลือก</strong><span><?= hubEscape(rtrim(rtrim(number_format($electiveSelected, 2), '0'), '.')) ?> / <?= hubEscape(rtrim(rtrim(number_format($electiveTarget, 2), '0'), '.')) ?> หน่วยกิต · เหลือ <?= hubEscape(rtrim(rtrim(number_format($electiveRemaining, 2), '0'), '.')) ?></span></div>
+              <progress value="<?= min($electiveSelected, $electiveTarget) ?>" max="<?= max(1, $electiveTarget) ?>" style="display:block;width:100%;height:9px;margin-top:10px;accent-color:#3869a5"></progress>
+              <small style="color:#64748b">เลือกวิชาที่หน่วยกิตไม่เกินยอดคงเหลือ ระบบจะปิดการลงทะเบียนเมื่อครบเกณฑ์</small>
+            </div>
+            <?php endif; ?>
             <div class="course-section-block">
                 <div class="section-head-row">
                     <h2 class="section-title">วิชาที่เรียน</h2>
@@ -364,6 +400,7 @@ $hubClientCourse = $hubCourse ? [
                     <?php else: ?>
                         <button class="btn-enroll" id="enroll-course-btn" type="button" onclick="enrollCourseAndOpenLearning()"<?= !$hubDetailActive ? ' disabled' : '' ?>>เข้าเรียน</button>
                     <?php endif; ?>
+                    <p id="elective-credit-status" hidden style="margin:10px 0 0;color:#64748b;font-size:.86rem;line-height:1.5"></p>
 
                     <div class="meta-list">
                         <div class="meta-item"><span> Lessons</span> <b id="detail-lesson-count"><?= (int) ($hubCourse['lesson_count'] ?? 0) ?> บทเรียน</b></div>
@@ -458,7 +495,7 @@ $hubClientCourse = $hubCourse ? [
 </footer>
 
 <script>window.FLEXREAL_INITIAL = <?= json_encode(['courses' => $hubClientCourses, 'course' => $hubClientCourse, 'lessons' => $hubLessons, 'instructors' => $hubInstructors], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
-<script src="assets/js/web.js?v=20261226-hub-plan-picker"></script>
+<script src="assets/js/web.js?v=20261228-elective-credit-cap-v1"></script>
 
 </body>
 </html>

@@ -980,7 +980,7 @@ function createCourseCardMarkup(course) {
                 <span class="card-tag ${tagClass}">${tagText}</span>
                 <h3>${escapeHtml(subjectName)}</h3>
                 <p>${escapeHtml(subjectDesc)}</p>
-                <div class="card-meta">รหัสวิชา: ${escapeHtml(subjectId || '-')} · ${statusText}</div>
+                <div class="card-meta">${escapeHtml(pick(course, 'credits', 'Credits') ?? 0)} หน่วยกิต · รหัสวิชา: ${escapeHtml(subjectId || '-')} · ${statusText}</div>
             </div>
         </a>
     `;
@@ -1098,7 +1098,8 @@ async function checkCourseEnrollment(subjectId) {
             const isEnrolled = Boolean(result.enrolled);
             enrolledCourses[subjectId] = isEnrolled;
             if (subjectId !== currentSubjectId) return isEnrolled;
-            updateEnrollButton(isEnrolled);
+            updateEnrollButton(isEnrolled, Boolean(result.selection_blocked), result);
+            updateElectiveCreditStatus(result);
             setCurriculumAccess(isEnrolled);
             if (isEnrolled) { fetchCourseProgress(subjectId); }
             return isEnrolled;
@@ -1128,7 +1129,7 @@ function setEnrollmentButtonLoading() {
     button.classList.remove('is-enrolled');
 }
 
-function updateEnrollButton(isEnrolled) {
+function updateEnrollButton(isEnrolled, selectionBlocked = false, enrollmentInfo = null) {
     let button = document.getElementById('enroll-course-btn');
     if (!button) return;
 
@@ -1142,7 +1143,9 @@ function updateEnrollButton(isEnrolled) {
     }
 
     button.classList.toggle('is-enrolled', shouldBeLink);
-    button.textContent = shouldBeLink ? 'กำลังเรียน' : 'เข้าเรียน';
+    button.textContent = shouldBeLink ? 'กำลังเรียน' : (selectionBlocked ? 'เลือกวิชานี้ไม่ได้' : 'เข้าเรียน');
+    if (selectionBlocked && enrollmentInfo?.selection_blocked_message) button.title = enrollmentInfo.selection_blocked_message;
+    else button.removeAttribute('title');
     if (shouldBeLink) {
         button.href = '#lessons';
         button.onclick = goToCourseLearning;
@@ -1150,9 +1153,20 @@ function updateEnrollButton(isEnrolled) {
     } else {
         button.type = 'button';
         button.onclick = enrollCourseAndOpenLearning;
-        button.disabled = false;
+        button.disabled = Boolean(selectionBlocked);
         button.removeAttribute('href');
     }
+}
+
+function updateElectiveCreditStatus(info) {
+    const status = document.getElementById('elective-credit-status');
+    if (!status || !info || info.elective_credit_requirement === undefined) return;
+    const credits = Number(info.elective_credits || 0);
+    const required = Number(info.elective_credit_requirement || 0);
+    const remaining = Math.max(0, Number(info.elective_credits_remaining ?? required - credits));
+    status.hidden = false;
+    const blockedMessage = String(info.selection_blocked_message || '');
+    status.textContent = `หน่วยกิตวิชาเลือก ${credits.toLocaleString('th-TH')} / ${required.toLocaleString('th-TH')} · เหลือ ${remaining.toLocaleString('th-TH')} หน่วยกิต${blockedMessage ? ` · ${blockedMessage}` : ''}`;
 }
 
 async function enrollCourseAndOpenLearning() {
@@ -1173,7 +1187,7 @@ async function enrollCourseAndOpenLearning() {
         if (result.status !== 'success') { alert(result.message || 'ไม่สามารถลงรายวิชาได้'); return; }
 
         if (!result.enrolled) { alert('ระบบยังไม่พบสถานะลงทะเบียนที่ใช้งานอยู่ กรุณาลองอีกครั้ง'); return; }
-        enrolledCourses[currentSubjectId] = true; updateEnrollButton(true); setCurriculumAccess(true);
+        enrolledCourses[currentSubjectId] = true; updateEnrollButton(true); updateElectiveCreditStatus(result); setCurriculumAccess(true);
         loadAllCourses();
         fetchCourseProgress(currentSubjectId); goToCourseLearning();
     } catch (error) { alert('เชื่อมต่อระบบลงรายวิชาไม่ได้ กรุณาลองใหม่อีกครั้ง'); }

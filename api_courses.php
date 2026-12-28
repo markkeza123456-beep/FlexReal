@@ -13,7 +13,7 @@ function loadLessons(PDO $conn, string $courseId): array {
 try {
     $studentId = (($_SESSION['role'] ?? '') === 'student') ? (string) ($_SESSION['user_id'] ?? '') : '';
     if ($action === 'get_all') {
-        $stmt = $conn->prepare("SELECT c.course_id, c.code, c.name, c.description, c.image_path,
+        $stmt = $conn->prepare("SELECT c.course_id, c.code, c.name, c.description, c.image_path, c.credits,
                 cc.curriculum_id,
                 CASE WHEN cc.requirement_type = 'required' THEN 'compulsory' WHEN cc.requirement_type = 'elective' THEN 'elective' ELSE c.subject_type END AS subject_type,
                 (cc.course_id IS NOT NULL) AS in_curriculum,
@@ -26,7 +26,7 @@ try {
          WHERE c.status = 'active'
          ORDER BY (cc.course_id IS NULL), c.code ASC NULLS LAST, c.course_id ASC");
         $stmt->execute([':student_id' => $studentId]); $courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if ($studentId !== '') $courses = array_values(array_filter($courses, static fn($c) => !empty($c['in_curriculum']) && !empty($c['is_enrolled'])));
+        if ($studentId !== '') $courses = array_values(array_filter($courses, static fn($c) => in_array(strtolower((string) ($c['in_curriculum'] ?? '')), ['1', 't', 'true', 'yes'], true)));
         elseif (empty($_SESSION['role'])) {
             $openIds=$conn->query("SELECT DISTINCT cc.course_id FROM public.curriculum_courses cc JOIN public.curricula c USING(curriculum_id) WHERE c.accepting_students AND c.status='active' AND NOT c.is_template")->fetchAll(PDO::FETCH_COLUMN);
             $openIds=array_fill_keys(array_map('strval',$openIds),true);
