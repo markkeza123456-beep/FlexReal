@@ -23,7 +23,7 @@ function graduationSummary(PDO $conn, string $studentId): array
             SELECT c.course_id,
                    COALESCE(c.credits, 0)::numeric AS credits,
                    CASE WHEN cc.requirement_type = 'required' THEN 'compulsory' WHEN cc.requirement_type = 'elective' THEN 'elective' ELSE NULL END AS subject_type,
-                   sc.status AS enrollment_status,
+                   sc.status AS enrollment_status, ta.course_id AS transferred_course_id,
                    COUNT(l.lesson_id)::integer AS lesson_count,
                    COUNT(l.lesson_id) FILTER (
                        WHERE COALESCE(lp.is_transferred, FALSE)
@@ -41,6 +41,7 @@ function graduationSummary(PDO $conn, string $studentId): array
             LEFT JOIN active_curriculum ac ON TRUE
             LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = ac.curriculum_id AND cc.course_id = c.course_id
             LEFT JOIN public.student_courses sc ON sc.course_id = c.course_id AND sc.student_id = :student_enrollment_id
+            LEFT JOIN public.course_transfer_approvals ta ON ta.student_id=sc.student_id AND ta.course_id=c.course_id
             LEFT JOIN public.lessons l ON l.course_id = c.course_id
             LEFT JOIN public.lesson_progress_summary lp
                    ON lp.student_id = :student_progress_id AND lp.lesson_id = l.lesson_id
@@ -51,14 +52,14 @@ function graduationSummary(PDO $conn, string $studentId): array
                 ORDER BY a.submitted_at DESC, a.attempt_number DESC
                 LIMIT 1
             ) qa ON TRUE
-            WHERE cc.course_id IS NOT NULL OR sc.course_id IS NOT NULL
-            GROUP BY c.course_id, c.credits, c.subject_type, cc.requirement_type, sc.status
+            WHERE cc.course_id IS NOT NULL AND (cc.requirement_type = 'required' OR sc.course_id IS NOT NULL)
+            GROUP BY c.course_id, c.credits, c.subject_type, cc.requirement_type, sc.status, ta.course_id
         ), course_results AS (
             SELECT course_id, credits, subject_type, enrollment_status, lesson_count,
                    passed_lessons, transferred_lessons,
                    (LOWER(COALESCE(enrollment_status, '')) IN ('passed', 'completed', 'tr')
                     OR (lesson_count > 0 AND passed_lessons = lesson_count)) AS is_completed,
-                   (UPPER(COALESCE(enrollment_status, '')) = 'TR'
+                   (transferred_course_id IS NOT NULL OR UPPER(COALESCE(enrollment_status, '')) = 'TR'
                     OR (lesson_count > 0 AND transferred_lessons = lesson_count)) AS is_transferred
             FROM course_progress
         )
@@ -69,7 +70,8 @@ function graduationSummary(PDO $conn, string $studentId): array
                COUNT(*) FILTER (WHERE subject_type = 'elective')::integer AS elective_courses,
                COUNT(*) FILTER (WHERE subject_type = 'elective' AND is_completed)::integer AS completed_elective_courses,
                COUNT(*) FILTER (WHERE is_transferred)::integer AS transferred_courses,
-               COALESCE(SUM(credits) FILTER (WHERE is_completed), 0)::numeric AS completed_credits
+               COALESCE(SUM(credits) FILTER (WHERE is_completed), 0)::numeric AS completed_credits,
+               COALESCE(json_agg(course_id) FILTER (WHERE is_completed), '[]'::json) AS completed_ids
         FROM course_results"
     );
     $stmt->execute([
@@ -88,6 +90,8 @@ function graduationSummary(PDO $conn, string $studentId): array
     $completedElectives = max(0, (int) ($row['completed_elective_courses'] ?? 0));
     $percent = $total > 0 ? min(100.0, round(($completed / $total) * 100, 1)) : 0.0;
 
+    $planQuery=$conn->prepare("SELECT c.total_credits FROM public.student_curricula sc JOIN public.curricula c USING(curriculum_id) WHERE sc.student_id=? AND sc.status='active' ORDER BY sc.enrolled_at DESC LIMIT 1");
+    $planQuery->execute([$studentId]); $plan=$planQuery->fetch(PDO::FETCH_ASSOC) ?: [];
     return [
         'has_courses' => $total > 0,
         'total_courses' => $total,
@@ -99,7 +103,7 @@ function graduationSummary(PDO $conn, string $studentId): array
         'completed_elective_courses' => $completedElectives,
         'completed_credits' => max(0.0, (float) ($row['completed_credits'] ?? 0)),
         'progress_percent' => $percent,
-        'eligible' => $compulsory > 0 && $completedCompulsory >= $compulsory,
+        'eligible' => $compulsory > 0 && $completedCompulsory >= $compulsory && (float)($row['completed_credits']??0) >= (float)($plan['total_credits']??0),
     ];
 }
 

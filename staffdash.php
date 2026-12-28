@@ -303,6 +303,7 @@ if ($displayName !== '') {
               </div>
             </div>
           </div>
+          <label><input type="checkbox" id="cf-accepting"> เปิดรับสมัครสายนี้</label>
           <div class="form-field">
             <label class="form-label" for="cf-desc">คำอธิบายหลักสูตร</label>
             <div class="input-wrap">
@@ -677,7 +678,7 @@ if ($displayName !== '') {
           <label class="form-label" for="mf-student-curriculum">หลักสูตรที่เปิดใช้งาน</label>
           <select id="mf-student-curriculum"></select>
           <p id="studentCurriculumHint" class="parent-student-hint"></p>
-          <button type="button" class="btn-primary" id="assignStudentCurriculum">กำหนดหลักสูตร</button>
+          <p><a class="btn-primary" href="staff_student_admissions.php">ไปหน้ายืนยันสายการเรียน</a></p>
         </aside>
         <aside class="parent-student-card" id="parentStudentCard" hidden>
           <div class="parent-student-card-heading">
@@ -865,7 +866,7 @@ if ($displayName !== '') {
 
   <div class="toast" id="toast"></div>
 
-  <script src="assets/js/staffdash.js?v=20261226-registration-documents"></script>
+  <script src="assets/js/staffdash.js?v=20261226-simple-status"></script>
   <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>

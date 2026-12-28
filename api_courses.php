@@ -22,10 +22,16 @@ try {
          FROM public.courses c
          LEFT JOIN LATERAL (SELECT curriculum_id FROM public.student_curricula WHERE student_id = :student_id AND status = 'active' ORDER BY enrolled_at DESC LIMIT 1) active_curriculum ON true
          LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_curriculum.curriculum_id AND cc.course_id = c.course_id
-         LEFT JOIN public.student_courses sc ON sc.course_id = c.course_id AND sc.student_id = :student_id AND sc.status = 'active'
+         LEFT JOIN public.student_courses sc ON sc.course_id = c.course_id AND sc.student_id = :student_id AND LOWER(sc.status) IN ('active','passed','completed','tr')
          WHERE c.status = 'active'
          ORDER BY (cc.course_id IS NULL), c.code ASC NULLS LAST, c.course_id ASC");
         $stmt->execute([':student_id' => $studentId]); $courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($studentId !== '') $courses = array_values(array_filter($courses, static fn($c) => !empty($c['in_curriculum']) && !empty($c['is_enrolled'])));
+        elseif (empty($_SESSION['role'])) {
+            $openIds=$conn->query("SELECT DISTINCT cc.course_id FROM public.curriculum_courses cc JOIN public.curricula c USING(curriculum_id) WHERE c.accepting_students AND c.status='active' AND NOT c.is_template")->fetchAll(PDO::FETCH_COLUMN);
+            $openIds=array_fill_keys(array_map('strval',$openIds),true);
+            $courses=array_values(array_filter($courses,static fn($c)=>isset($openIds[(string)$c['course_id']])));
+        }
         foreach ($courses as &$course) { $course['subjects_id'] = $course['course_id']; $course['subjects_name'] = $course['name']; $course['subjects_description'] = $course['description']; } unset($course);
         echo json_encode(['status' => 'success', 'data' => $courses], JSON_UNESCAPED_UNICODE); exit;
     }
@@ -37,7 +43,7 @@ try {
          LEFT JOIN LATERAL (SELECT curriculum_id FROM public.student_curricula WHERE student_id = :student_id AND status = 'active' ORDER BY enrolled_at DESC LIMIT 1) active_curriculum ON true
          LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_curriculum.curriculum_id AND cc.course_id = c.course_id
          WHERE c.course_id = :id AND c.status = :status"); $stmt->execute([':student_id' => $studentId, ':id' => $id, ':status' => 'active']); $course = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$course) throw new RuntimeException('ไม่พบรายวิชานี้');
+        if (!$course || ($studentId !== '' && empty($course['curriculum_id']))) throw new RuntimeException('ไม่พบรายวิชานี้ในแผนการเรียน');
         $teachers = $conn->prepare("SELECT t.user_id, t.full_name, t.email, t.phone, t.avatar_url FROM public.course_teachers ct JOIN public.teachers t ON t.user_id = ct.teacher_id WHERE ct.course_id = :id ORDER BY t.full_name");
         $teachers->execute([':id' => $id]);
         $instructors = $teachers->fetchAll(PDO::FETCH_ASSOC);

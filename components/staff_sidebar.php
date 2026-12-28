@@ -42,6 +42,7 @@ $sidebarEscape = static fn($value): string => htmlspecialchars((string) $value, 
     <span class="nav-section-label">รายวิชา</span>
     <a class="nav-item" data-page="subject-list" href="staffdash.php?page=subject-list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>รายการรายวิชา</a>
     <span class="nav-section-label">สมาชิก</span>
+    <a class="nav-item" href="staff_student_admissions.php"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/></svg>ยืนยันสายการเรียน</a>
     <a class="nav-item" data-page="member-list" href="staffdash.php?page=member-list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>จัดการผู้ใช้งาน</a>
     <a class="nav-item" data-page="staff-add" href="staffdash.php?page=staff-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M12 17v6m-3-3h6"/></svg>เพิ่มเจ้าหน้าที่</a>
     <span class="nav-section-label">สิทธิ์การใช้งาน</span>

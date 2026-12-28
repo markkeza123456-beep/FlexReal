@@ -42,6 +42,13 @@ function validateRegistrationPayload(PDO $conn, array $post): array
     if (!preg_match('/^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,15}$/', $password)) throw new RuntimeException('รหัสผ่านต้องมีตัวอักษรภาษาอังกฤษและตัวเลข 8-15 ตัว');
     if ($password !== (string) ($post['confirm'] ?? '')) throw new RuntimeException('รหัสผ่านไม่ตรงกัน');
     if ($role === 'student' && $level === '') throw new RuntimeException('กรุณาเลือกระดับชั้น');
+    $preferred = trim((string) ($post['preferred_curriculum'] ?? ''));
+    if ($role === 'student') {
+        if (!ctype_digit($preferred)) throw new RuntimeException('กรุณาเลือกสายการเรียนที่ต้องการสมัคร');
+        $planCheck = $conn->prepare("SELECT 1 FROM public.curricula WHERE curriculum_id=? AND level=? AND status='active' AND accepting_students AND NOT is_template");
+        $planCheck->execute([$preferred, $level]);
+        if (!$planCheck->fetchColumn()) throw new RuntimeException('สายการเรียนไม่ตรงกับระดับชั้นหรือไม่ได้เปิดรับสมัคร');
+    }
     if ($role === 'student' && !preg_match('/^[0-9]{6}$/', $studentPin)) throw new RuntimeException('กรุณาตั้ง PIN นักเรียน 6 หลัก');
     if ($role === 'parent' && $studentId !== '' && !preg_match('/^[0-9]{13}$/', $studentId)) throw new RuntimeException('เลขประจำตัวนักเรียนต้องมี 13 หลัก');
     if ($role === 'parent' && $studentId !== '') {
@@ -79,6 +86,7 @@ function validateRegistrationPayload(PDO $conn, array $post): array
         'email' => $email,
         'phone' => $phone,
         'level' => $level,
+        'preferred_curriculum' => $role === 'student' ? $preferred : null,
         'student_pin_hash' => $role === 'student' ? password_hash($studentPin, PASSWORD_DEFAULT) : null,
         'link_student_id' => $studentId,
         'link_student_pin' => $linkedStudentPin,
@@ -99,7 +107,11 @@ function createRegisteredUser(PDO $conn, array $data, array $documents = []): vo
         if ($data['role'] === 'student') {
             $conn->prepare('INSERT INTO public.students (user_id, full_name, email, phone, student_level, pin_hash) VALUES (:id, :name, :email, :phone, :level, :pin_hash)')
                 ->execute([':id' => $data['user_id'], ':name' => $data['full_name'], ':email' => $data['email'], ':phone' => $data['phone'] ?: null, ':level' => $data['level'], ':pin_hash' => $data['student_pin_hash']]);
-            if ($data['level'] !== '') assignCurriculumAndEnrollRequiredSubjects($conn, $data['user_id'], $data['level']);
+            $planCheck = $conn->prepare("SELECT 1 FROM public.curricula WHERE curriculum_id=? AND level=? AND status='active' AND accepting_students AND NOT is_template FOR SHARE");
+            $planCheck->execute([$data['preferred_curriculum'] ?? '', $data['level']]);
+            if (!$planCheck->fetchColumn()) throw new RuntimeException('สายการเรียนที่เลือกไม่พร้อมใช้งาน กรุณาสมัครใหม่');
+            $conn->prepare('UPDATE public.students SET preferred_curriculum_id=? WHERE user_id=?')
+                ->execute([$data['preferred_curriculum'], $data['user_id']]);
         } elseif ($data['role'] === 'teacher') {
             $conn->prepare('INSERT INTO public.teachers (user_id, full_name, email, phone) VALUES (:id, :name, :email, :phone)')
                 ->execute([':id' => $data['user_id'], ':name' => $data['full_name'], ':email' => $data['email'], ':phone' => $data['phone'] ?: null]);

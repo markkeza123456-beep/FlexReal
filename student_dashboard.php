@@ -38,9 +38,6 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                 <button type="button" class="menu-item" id="btn-reports">
                     <span class="icon"></span> รายงานผล
                 </button>
-                <a class="menu-item" href="upload_transcript.php" style="text-decoration:none;">
-                    <span class="icon">⇧</span> ขอเทียบโอนหน่วยกิต
-                </a>
             </nav>
             <a href="logout.php" class="btn-logout" onclick="return confirm('ต้องการออกจากระบบหรือไม่?')">
                 <span></span> ออกจากระบบ
@@ -108,6 +105,8 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                     <div class="card-header">
                         <h2>ความคืบหน้าการเรียน</h2>
                         <div class="dashboard-course-tools">
+                            <label class="sr-only" for="semesterFilter">ภาคเรียน</label>
+                            <select id="semesterFilter" aria-label="ภาคเรียน"><option value="all">ทุกภาคเรียน</option></select>
                             <label class="sr-only" for="courseFilter">เลือกวิชา</label>
                             <select id="courseFilter" aria-label="กรองตามรายวิชา"><option value="all">ทุกวิชา</option></select>
                             <label class="sr-only" for="courseSearch">ค้นหาวิชา</label>
@@ -154,6 +153,8 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                         <h1>บทเรียนของฉัน</h1>
                     </div>
                 </header>
+                <label for="lessonSemesterFilter">ภาคเรียน</label>
+                <select id="lessonSemesterFilter"><option value="all">ทุกภาคเรียน</option></select>
                 <div class="lessons-container" id="lessons-list"></div>
             </section>
 
@@ -271,7 +272,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261226-curriculum-preview"></script>
+    <script src="assets/js/student_dashboard.js?v=20261226-semester-filter"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

@@ -140,25 +140,21 @@ if ($selectedRequest) {
     }
 }
 
-$lessonsByCourse = [];
+$transferCourses=[];
+$transferPlan=null;
 if ($selectedRequest) {
-    $lessonsStmt = $conn->query(
-        'SELECT c.course_id, c.code AS course_code, c.name AS course_name,
-                l.lesson_id, l.position, l.title, l.content
-         FROM public.courses c
-         INNER JOIN public.lessons l ON l.course_id = c.course_id
-         ORDER BY c.name ASC, l.position ASC'
-    );
-    foreach ($lessonsStmt->fetchAll(PDO::FETCH_ASSOC) as $lesson) {
-        $courseId = (string) $lesson['course_id'];
-        if (!isset($lessonsByCourse[$courseId])) {
-            $lessonsByCourse[$courseId] = [
-                'code' => (string) ($lesson['course_code'] ?? ''),
-                'name' => (string) $lesson['course_name'],
-                'lessons' => [],
-            ];
-        }
-        $lessonsByCourse[$courseId]['lessons'][] = $lesson;
+    $planStmt=$conn->prepare("SELECT c.curriculum_id,c.name FROM public.student_curricula sc JOIN public.curricula c USING(curriculum_id)
+        WHERE sc.student_id=? AND sc.status='active' ORDER BY sc.enrolled_at DESC LIMIT 1");
+    $planStmt->execute([$selectedRequest['student_id']]); $transferPlan=$planStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    if ($transferPlan) {
+        $coursesStmt=$conn->prepare("SELECT c.course_id,COALESCE(c.official_code,c.code) code,c.name,c.credits,cc.requirement_type,sc.status enrollment_status,
+          EXISTS(SELECT 1 FROM public.course_transfer_approvals a WHERE a.student_id=? AND a.course_id=c.course_id) transferred
+          FROM public.curriculum_courses cc JOIN public.courses c USING(course_id)
+          LEFT JOIN public.student_courses sc ON sc.student_id=? AND sc.course_id=c.course_id
+          WHERE cc.curriculum_id=? AND (cc.requirement_type='required' OR cc.auto_enroll OR sc.course_id IS NOT NULL)
+          ORDER BY cc.curriculum_order NULLS LAST,c.code");
+        $coursesStmt->execute([$selectedRequest['student_id'],$selectedRequest['student_id'],$transferPlan['curriculum_id']]);
+        $transferCourses=$coursesStmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
 

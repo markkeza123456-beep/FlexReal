@@ -604,21 +604,24 @@
     const select = document.getElementById('mf-student-curriculum');
     const hint = document.getElementById('studentCurriculumHint');
     const button = document.getElementById('assignStudentCurriculum');
-    if (!card || !select || !hint || !button) return;
+    if (!card || !select || !hint) return;
     card.hidden = member?.roleValue !== 'student';
     if (card.hidden) return;
     const student = students.find(item => String(item.id) === String(member.id));
-    const available = curricula.filter(plan => !Number(plan.is_template) && plan.status === 'active');
+    const available = curricula.filter(plan => !Number(plan.is_template) && Number(plan.accepting_students) === 1 && plan.status === 'active');
     select.replaceChildren(new Option('เลือกหลักสูตร', ''));
     available.forEach(plan => select.add(new Option(plan.name, String(plan.id))));
     const assigned = Boolean(student?.curriculum_id);
     select.disabled = assigned || !available.length;
-    button.disabled = assigned || !available.length;
+    if (button) button.disabled = assigned || !available.length;
     if (assigned) {
       select.value = String(student.curriculum_id);
       hint.textContent = 'หลักสูตรปัจจุบัน · ' + (student.curriculum_name || '');
     } else {
-      hint.textContent = available.length ? 'เลือกแผนที่ตรงกับนักเรียนก่อนกำหนด' : 'คัดลอกหลักสูตรต้นแบบและเปิดใช้งานก่อน';
+      const preferred = String(student?.preferred_curriculum_id || '');
+      if (available.some(plan => String(plan.id) === preferred)) select.value = preferred;
+      const preferenceText = student?.preferred_curriculum_name ? 'สายที่สมัคร: ' + student.preferred_curriculum_name + ' · ' : '';
+      hint.textContent = preferenceText + (available.length ? 'ตรวจสอบและเลือกหลักสูตรก่อนยืนยัน' : 'คัดลอกหลักสูตรต้นแบบและเปิดใช้งานก่อน');
     }
   }
 
@@ -738,7 +741,7 @@
           <td class="mono">${curriculum.code || curriculum.id}</td>
           <td>${escapeHtml(curriculum.name)} ${Number(curriculum.is_template) ? '<span class="badge active">ต้นแบบ</span>' : ''}</td>
           <td>${curriculum.level || 'ม.ปลาย'}</td>
-          <td><span class="badge ${curriculum.status === 'active' ? 'active' : 'draft'}">${curriculum.status || 'active'}</span></td>
+          <td>${!Number(curriculum.is_template) && Number(curriculum.accepting_students) === 1 && curriculum.status === 'active' ? '<span class="badge active">เปิดใช้งานอยู่</span>' : ''}</td>
           <td>${escapeHtml(curriculum.created_by_name || '-')}</td>
           <td>${escapeHtml(curriculum.updated_by_name || curriculum.created_by_name || '-')}</td>
           <td>${formatRegistrationDate(curriculum.created_at)}</td>
@@ -804,6 +807,7 @@
     document.getElementById('cf-year').value = curriculum.year || '';
     document.getElementById('cf-desc').value = curriculum.description || '';
     document.getElementById('cf-status').value = curriculum.status;
+    document.getElementById('cf-accepting').checked = Number(curriculum.accepting_students) === 1;
     goTo('curriculum-add');
   };
 
@@ -819,6 +823,7 @@
     formData.append('year', document.getElementById('cf-year').value);
     formData.append('description', document.getElementById('cf-desc').value);
     formData.append('status', document.getElementById('cf-status').value);
+    formData.append('accepting_students', document.getElementById('cf-accepting').checked ? '1' : '0');
 
     try {
       await fetchJson('api_staff.php', { method: 'POST', body: formData });
@@ -1206,7 +1211,8 @@
                 <select name="curriculum_subject_type[${escapeHtml(sub.id)}]" aria-label="ประเภทวิชาในหลักสูตรสำหรับ ${escapeHtml(sub.name)}" style="min-width:145px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);">
                   <option value="" ${mappedType === '' ? 'selected' : ''}>เลือกประเภทวิชา</option>
                   <option value="compulsory" ${mappedType === 'compulsory' ? 'selected' : ''}>วิชาบังคับ</option>
-                  <option value="elective" ${mappedType === 'elective' ? 'selected' : ''}>วิชาเลือก</option>
+                  <option value="auto_elective" ${mappedType === 'auto_elective' ? 'selected' : ''}>วิชาเพิ่มเติมประจำสาย</option>
+                  <option value="elective" ${mappedType === 'elective' ? 'selected' : ''}>ตัวเลือกเพิ่มเติม</option>
                 </select>
               </div>
             `;
@@ -1228,7 +1234,7 @@
       id: cb.value,
       type: document.querySelector(`[name="curriculum_subject_type[${CSS.escape(cb.value)}]"]`)?.value || ''
     }));
-    if (selectedSubjects.some(subject => !['compulsory', 'elective'].includes(subject.type))) {
+    if (selectedSubjects.some(subject => !['compulsory', 'elective', 'auto_elective'].includes(subject.type))) {
       showToast('กรุณาเลือกประเภทวิชาของรายวิชาที่อยู่ในหลักสูตรให้ครบ', 'error');
       return;
     }

@@ -45,6 +45,23 @@
     slider.style.width = activeTab.offsetWidth + 'px';
   }
 
+  function filterPreferredPlans() {
+    const level = document.getElementById('level')?.value || '';
+    const select = document.getElementById('preferred_curriculum');
+    if (!select) return;
+    const previous = select.value;
+    const plans = JSON.parse(select.dataset.plans || '[]');
+    const placeholder = new Option(level ? 'เลือกสายการเรียน' : 'เลือกระดับชั้นก่อน', '', false, true);
+    placeholder.disabled = true;
+    select.replaceChildren(placeholder);
+    for (const plan of plans) {
+      if (plan.level === level) select.add(new Option(plan.name, String(plan.curriculum_id)));
+    }
+    if ([...select.options].some(option => option.value === previous) && previous) select.value = previous;
+  }
+  document.getElementById('level')?.addEventListener('change', filterPreferredPlans);
+  filterPreferredPlans();
+
   function switchRole(role) {
     tabs.forEach((tab) => {
       tab.classList.toggle('active', tab.dataset.role === role);
@@ -307,6 +324,9 @@
       valid = setError('field-lastname', 'lastname-error', 'กรุณากรอกนามสกุล') && valid;
     }
 
+    if (currentRole === 'student' && !valueOf('preferred_curriculum')) {
+      valid = setError('field-preferred-plan', 'preferred-plan-error', 'กรุณาเลือกสายการเรียน') && valid;
+    }
     if (currentRole === 'student' && !valueOf('level')) {
       valid = setError('field-level', 'level-error', 'กรุณาเลือกระดับชั้น') && valid;
     }
