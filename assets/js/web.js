@@ -1,6 +1,7 @@
 
 let currentSubjectId = '';
 let currentCourseName = '';
+let currentCourseType = null;
 let enrolledCourses = {};
 let courseIdByName = {};
 let currentLessonsData = [];
@@ -1133,7 +1134,10 @@ function updateEnrollButton(isEnrolled, selectionBlocked = false, enrollmentInfo
     let button = document.getElementById('enroll-course-btn');
     if (!button) return;
 
-    const shouldBeLink = Boolean(isEnrolled);
+    const courseType = normalizeSubjectType(enrollmentInfo?.requirement_type ?? currentCourseType);
+    if (courseType) currentCourseType = courseType;
+    const canWithdrawElective = Boolean(isEnrolled) && courseType === 'elective';
+    const shouldBeLink = Boolean(isEnrolled) && !canWithdrawElective;
     if ((button.tagName === 'A') !== shouldBeLink) {
         const replacement = document.createElement(shouldBeLink ? 'a' : 'button');
         replacement.id = 'enroll-course-btn';
@@ -1143,18 +1147,41 @@ function updateEnrollButton(isEnrolled, selectionBlocked = false, enrollmentInfo
     }
 
     button.classList.toggle('is-enrolled', shouldBeLink);
-    button.textContent = shouldBeLink ? 'กำลังเรียน' : (selectionBlocked ? 'เลือกวิชานี้ไม่ได้' : 'เข้าเรียน');
+    button.textContent = canWithdrawElective ? 'ถอนวิชาเลือก' : (shouldBeLink ? 'กำลังเรียน' : (selectionBlocked ? 'เลือกวิชานี้ไม่ได้' : 'เข้าเรียน'));
     if (selectionBlocked && enrollmentInfo?.selection_blocked_message) button.title = enrollmentInfo.selection_blocked_message;
     else button.removeAttribute('title');
     if (shouldBeLink) {
         button.href = '#lessons';
         button.onclick = goToCourseLearning;
         button.removeAttribute('disabled');
+    } else if (canWithdrawElective) {
+        button.type = 'button';
+        button.onclick = withdrawElectiveCourse;
+        button.disabled = false;
+        button.removeAttribute('href');
     } else {
         button.type = 'button';
         button.onclick = enrollCourseAndOpenLearning;
         button.disabled = Boolean(selectionBlocked);
         button.removeAttribute('href');
+    }
+}
+
+async function withdrawElectiveCourse() {
+    if (!currentSubjectId || !window.confirm('ถอนวิชาเลือกนี้หรือไม่? หน่วยกิตจะถูกหักออกจากยอดที่เลือก และวิชาจะกลับไปอยู่ในรายการวิชาเลือกด้านล่าง.')) return;
+    try {
+        const response = await fetchJsonWithTimeout(`course_enrollment_api.php?subject_id=${encodeURIComponent(currentSubjectId)}`, {
+            method: 'DELETE', credentials: 'same-origin'
+        });
+        const result = await response.json();
+        if (result.status !== 'success') { alert(result.message || 'ถอนวิชาเลือกไม่ได้'); return; }
+        enrolledCourses[currentSubjectId] = false;
+        updateEnrollButton(false, false, result);
+        updateElectiveCreditStatus(result);
+        setCurriculumAccess(false);
+        window.location.assign('index.php');
+    } catch (error) {
+        alert('เชื่อมต่อระบบถอนวิชาเลือกไม่ได้ กรุณาลองใหม่อีกครั้ง');
     }
 }
 
@@ -1627,6 +1654,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const course = initialRender.course;
         currentSubjectId = String(pick(course, 'course_id', 'subjects_id'));
         currentCourseName = String(pick(course, 'name', 'subjects_name'));
+        currentCourseType = normalizeSubjectType(pick(course, 'subject_type', 'type'));
         currentLessonsData = buildLessonsFromDB(initialRender.lessons || []);
         enrolledCourses[currentSubjectId] = isTruthy(pick(course, 'is_enrolled', 'Is_Enrolled'));
         updateEnrollButton(enrolledCourses[currentSubjectId]);

@@ -64,6 +64,59 @@ try {
     );
     if ($courseId === null) jsonResponse(['status' => 'error', 'message' => 'ไม่พบรายวิชา'], 404);
 
+    if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+        $conn->beginTransaction();
+        $active = $conn->prepare(
+            "SELECT sc.curriculum_id, COALESCE(c.elective_credit_requirement, 21)::numeric AS elective_credit_requirement
+             FROM public.student_curricula sc
+             JOIN public.curricula c USING (curriculum_id)
+             WHERE sc.student_id = :student_id AND sc.status = 'active'
+             ORDER BY sc.enrolled_at DESC LIMIT 1 FOR UPDATE OF sc"
+        );
+        $active->execute([':student_id' => $studentId]);
+        $plan = $active->fetch(PDO::FETCH_ASSOC);
+        if (!$plan) {
+            $conn->rollBack();
+            jsonResponse(['status' => 'error', 'message' => 'ยังไม่มีหลักสูตรที่เจ้าหน้าที่เปิดใช้งานให้บัญชีนี้'], 403);
+        }
+        $curriculumId = (string) $plan['curriculum_id'];
+        $course = $conn->prepare(
+            "SELECT CASE
+                      WHEN cc.requirement_type = 'elective' THEN 'elective'
+                      WHEN cc.requirement_type IS NULL AND LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective'
+                      ELSE cc.requirement_type
+                    END AS requirement_type
+             FROM public.courses c
+             LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = :curriculum_id AND cc.course_id = c.course_id
+             WHERE c.course_id = :course_id AND c.status = 'active'
+               AND (cc.course_id IS NOT NULL OR LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก'))"
+        );
+        $course->execute([':curriculum_id' => $curriculumId, ':course_id' => $courseId]);
+        $courseRow = $course->fetch(PDO::FETCH_ASSOC);
+        if (!$courseRow || strtolower((string) $courseRow['requirement_type']) !== 'elective') {
+            $conn->rollBack();
+            jsonResponse(['status' => 'error', 'message' => 'ถอนลงทะเบียนได้เฉพาะวิชาเลือก'], 403);
+        }
+        $drop = $conn->prepare("DELETE FROM public.student_courses WHERE student_id = :student_id AND course_id = :course_id AND LOWER(COALESCE(status, 'active')) = 'active'");
+        $drop->execute([':student_id' => $studentId, ':course_id' => $courseId]);
+        if ($drop->rowCount() < 1) {
+            $conn->rollBack();
+            jsonResponse(['status' => 'error', 'message' => 'ถอนวิชานี้ไม่ได้ อาจเป็นวิชาที่เรียนจบแล้วหรือไม่ได้ลงทะเบียนอยู่'], 409);
+        }
+        $currentElectiveCredits = electiveCredits($conn, $studentId, $curriculumId);
+        $requiredCredits = max(0.0, (float) $plan['elective_credit_requirement']);
+        $conn->commit();
+        jsonResponse([
+            'status' => 'success',
+            'enrolled' => false,
+            'course_id' => $courseId,
+            'subject_id' => $courseId,
+            'elective_credits' => $currentElectiveCredits,
+            'elective_credit_requirement' => $requiredCredits,
+            'elective_credits_remaining' => max(0.0, $requiredCredits - $currentElectiveCredits),
+        ]);
+    }
+
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $conn->beginTransaction();
 
@@ -90,7 +143,7 @@ try {
                       WHEN cc.requirement_type = 'elective' THEN 'elective'
                       WHEN cc.requirement_type IS NULL AND LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก') THEN 'elective'
                       ELSE cc.requirement_type
-                    END AS requirement_type
+                END AS requirement_type
              FROM public.courses c
              LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = :curriculum_id AND cc.course_id = c.course_id
              WHERE c.course_id = :course_id AND c.status = 'active'

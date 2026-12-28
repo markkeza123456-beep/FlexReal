@@ -233,6 +233,7 @@ $hubClientCourses = array_map(static fn(array $course): array => [
 $hubClientCourse = $hubCourse ? [
     'course_id' => $hubCourse['course_id'] ?? '',
     'name' => $hubCourse['name'] ?? '',
+    'subject_type' => $hubCourse['subject_type'] ?? null,
     'is_enrolled' => $hubCourse['is_enrolled'] ?? false,
 ] : null;
 ?>
