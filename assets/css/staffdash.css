@@ -1067,3 +1067,34 @@ body:has(#page-graduation-requests.active) .main-wrap > .topbar { display: none;
   .member-edit-layout .member-edit-form { padding: 22px; }
   .parent-student-card { padding: 20px; }
 }
+
+.curriculum-list-tools {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.curriculum-list-tools label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: .85rem;
+  font-weight: 500;
+}
+.curriculum-list-tools input,
+.curriculum-list-tools select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font: inherit;
+}
+.curriculum-list-tools input { width: min(280px, 75vw); }
+.curriculum-list-tools [role="status"] {
+  margin-left: auto;
+  padding: 10px 0;
+  color: var(--text-muted);
+  font-size: .85rem;
+}

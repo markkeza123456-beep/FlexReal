@@ -17,7 +17,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
     <title>Flexible Learning Hub - Student Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-resume-progress-filter-v1">
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-student-mobile-report-overflow-v1">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
 </head>
@@ -85,19 +85,19 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
                 <section class="stats-grid student-stats-grid">
                     <div class="stat-card orange">
-                        <p class="label">รายวิชาบนเว็บไซต์</p>
+                        <p class="label">รายวิชาที่เปิดสอน</p>
                         <p class="value" id="statCourseCount">0</p>
-                        <span class="sub-value">วิชาที่เปิดสอนทั้งหมด</span>
+                        <span class="sub-value">รายวิชาที่ค้นหาและลงทะเบียนได้</span>
                     </div>
                     <div class="stat-card blue">
-                        <p class="label">ครั้งที่ส่งข้อสอบ</p>
+                        <p class="label">ครั้งที่ทำแบบทดสอบ</p>
                         <p class="value" id="statAvgProgress">0/0</p>
                         <span class="sub-value" id="statQuizAttemptCoverage">รวมบทเรียนของวิชาที่ลงทะเบียน</span>
                     </div>
                     <div class="stat-card green">
-                        <p class="label">คะแนนสะสม</p>
+                        <p class="label">คะแนนแบบทดสอบ</p>
                         <p class="value" id="statAvgScore">0/0</p>
-                        <span class="sub-value">ข้อเขียนจะเพิ่มเมื่อครูตรวจผ่าน</span>
+                        <span class="sub-value">รวมคะแนนที่ได้จากแบบทดสอบ</span>
                     </div>
                 </section>
 
@@ -169,8 +169,8 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                 </header>
                 <div class="report-summary" id="reportSummary"></div>
                 <section class="content-card report-card">
-                    <div class="card-header"><div><h2>ภาพรวมแต่ละรายวิชา</h2><p class="report-section-help">ดูจำนวนบทที่มีผล คะแนนสะสม และข้อเขียนที่ยังรอตรวจ</p></div></div>
-                    <div class="table-responsive"><table class="data-table report-table course-report-table"><thead><tr><th>รายวิชา</th><th>ประเภท</th><th>บทที่มีผล / ทั้งหมด</th><th>ความคืบหน้า</th><th>คะแนนสะสม</th><th>ข้อเขียนรอตรวจ</th></tr></thead><tbody id="courseReportBody"></tbody></table></div>
+                    <div class="card-header"><div><h2>ภาพรวมแต่ละรายวิชา</h2><p class="report-section-help">ดูจำนวนบทที่มีผล ความคืบหน้าและคะแนนแบบทดสอบ</p></div></div>
+                    <div class="table-responsive"><table class="data-table report-table course-report-table"><thead><tr><th>รายวิชา</th><th>ประเภท</th><th>บทที่มีผล / ทั้งหมด</th><th>ความคืบหน้า</th><th>คะแนนแบบทดสอบ</th><th>ข้อเขียนรอตรวจ</th></tr></thead><tbody id="courseReportBody"></tbody></table></div>
                 </section>
                 <section class="content-card report-card">
                     <div class="card-header report-lesson-header"><div><h2>รายละเอียดผลสอบรายวิชา</h2></div><div class="report-lesson-tools"><label class="sr-only" for="reportLessonSearch">ค้นหาวิชาหรือบทเรียน</label><input id="reportLessonSearch" type="search" placeholder="ค้นหาวิชาหรือบทเรียน"><span id="reportLessonCount" class="report-meta"></span></div></div>

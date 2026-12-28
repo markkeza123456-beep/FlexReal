@@ -52,6 +52,8 @@
   document.getElementById('memberStatusFilter')?.addEventListener('change', () => {
     if (currentPage === 'member-list') renderMembers();
   });
+  document.getElementById('curriculumSearch')?.addEventListener('input', renderCurricula);
+  document.getElementById('curriculumKind')?.addEventListener('change', renderCurricula);
 
   document.getElementById('menuBtn')?.addEventListener('click', (event) => {
     sidebar?.classList.toggle('open');
@@ -735,8 +737,18 @@
       return;
     }
 
-    curriculumBody.innerHTML = curricula.length
-      ? curricula.map(curriculum => `
+    const query = (document.getElementById('curriculumSearch')?.value || '').trim().toLocaleLowerCase();
+    const kind = document.getElementById('curriculumKind')?.value || 'all';
+    const visible = curricula.filter(item => {
+      const isTemplate = Boolean(Number(item.is_template));
+      return (kind === 'all' || (kind === 'template' ? isTemplate : !isTemplate)) &&
+        `${item.code || ''} ${item.name || ''}`.toLocaleLowerCase().includes(query);
+    });
+    const count = document.getElementById('curriculumResultCount');
+    if (count) count.textContent = `แสดง ${visible.length} จาก ${curricula.length} หลักสูตร`;
+
+    curriculumBody.innerHTML = visible.length
+      ? visible.map(curriculum => `
         <tr>
           <td class="mono">${curriculum.code || curriculum.id}</td>
           <td>${escapeHtml(curriculum.name)} ${Number(curriculum.is_template) ? '<span class="badge active">ต้นแบบ</span>' : ''}</td>
@@ -748,14 +760,14 @@
           <td>${formatRegistrationDate(curriculum.updated_at)}</td>
           <td class="curriculum-actions-cell">
             <div class="action-btns curriculum-actions">
-              <button type="button" class="btn-icon curriculum-action-manage" onclick="manageCurriculumSubjects('${curriculum.id}', '${curriculum.name}')" title="จัดการวิชาเข้าหลักสูตร">จัดการวิชา</button>
+              <button type="button" class="btn-icon curriculum-action-manage" onclick="manageCurriculumSubjects('${curriculum.id}')" title="จัดการวิชาเข้าหลักสูตร">จัดการวิชา</button>
               <button type="button" class="btn-icon edit" onclick="editCurriculum('${curriculum.id}')" title="${Number(curriculum.is_template) ? 'คัดลอกต้นแบบเพื่อแก้ไข' : 'แก้ไขหลักสูตร'}">แก้ไข</button>
               <button type="button" class="btn-icon del" onclick="deleteCurriculum('${curriculum.id}')" title="${Number(curriculum.is_template) ? 'หลักสูตรต้นแบบลบไม่ได้' : 'ลบหลักสูตร'}" ${Number(curriculum.is_template) ? 'disabled' : ''}>ลบ</button>
             </div>
           </td>
         </tr>
       `).join('')
-      : '<tr><td colspan="9" style="text-align:center;">ไม่มีข้อมูลหลักสูตร</td></tr>';
+      : `<tr><td colspan="9" style="text-align:center;">${curricula.length ? 'ไม่พบหลักสูตรที่ตรงกับการค้นหา' : 'ไม่มีข้อมูลหลักสูตร'}</td></tr>`;
 
     const issuesNotice = document.getElementById('curriculumIssuesNotice');
     if (issuesNotice) {

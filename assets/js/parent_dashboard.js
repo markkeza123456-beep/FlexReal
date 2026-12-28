@@ -425,7 +425,7 @@ async function _cropConfirm() {
 }
 
 
-const PAGE_IDS = ['overview', 'messages', 'settings'];
+const PAGE_IDS = ['overview', 'settings'];
 
 function showPage(name, menuEl) {
   PAGE_IDS.forEach(id => {
@@ -443,29 +443,6 @@ function showPage(name, menuEl) {
     applyParentProfile(currentParentProfile());
   } else if (menuEl) {
     menuEl.classList.add('active');
-  }
-}
-
-
-const msgs = [
-  { sender: 'อ.สมชาย วิชาการ', subject: 'วิทยาศาสตร์ ม.4/2', time: 'เมื่อวาน 14:30', body: 'กานต์ทำได้ดีมากในการทดสอบกลางภาค ขอแนะนำให้ฝึกเรื่องสมการเพิ่มเติมก่อนปลายภาคครับ เพื่อให้ผลสอบปลายภาคออกมาดียิ่งขึ้น' },
-  { sender: 'อ.วราภรณ์ ภาษาไทย', subject: 'ภาษาไทย ม.4/2', time: '23 พ.ค. 10:15', body: 'เรื่องการส่งงานเขียนเรียงความ กรุณาแจ้งให้กานต์ส่งงานภายในศุกร์นี้ด้วยนะคะ มิฉะนั้นจะมีผลต่อคะแนนเก็บ' },
-  { sender: 'อ.ประเสริฐ คณิตศาสตร์', subject: 'คณิตศาสตร์ ม.4/2', time: '20 พ.ค. 09:00', body: 'แจ้งผลสอบกลางภาค: กานต์ได้ 88 คะแนน อยู่ในเกณฑ์ดีมาก ขอให้รักษาระดับนี้ต่อไปครับ' },
-];
-
-function openMsg(i) {
-  const m = msgs[i];
-  if (!m) return;
-  document.getElementById('detailSender').textContent  = m.sender;
-  document.getElementById('detailSubject').textContent = m.subject;
-  document.getElementById('detailTime').textContent    = m.time;
-  document.getElementById('detailBody').textContent    = m.body;
-  document.getElementById('msgOverlay').classList.add('open');
-}
-
-function closeMsg(e) {
-  if (e.target === document.getElementById('msgOverlay')) {
-    document.getElementById('msgOverlay').classList.remove('open');
   }
 }
 

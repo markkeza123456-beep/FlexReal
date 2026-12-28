@@ -37,7 +37,7 @@ function hubCard(array $course): string {
     return '<a class="card" href="index.php?subject_id=' . rawurlencode($id) . '">' . $cover . '<div class="card-content"><span class="card-tag ' . $type . '">' . $tag . '</span><h3>' . hubEscape($name) . '</h3><p>คลิกเพื่อดูรายละเอียด</p><div class="card-meta">' . hubEscape($course['credits'] ?? 0) . ' หน่วยกิต · รหัสวิชา: ' . hubEscape($id) . ' · ' . $status . '</div></div></a>';
 }
 function hubLessonList(array $lessons): string {
-    if (!$lessons) return '<div class="assignment-empty-state">วิชานี้ยังไม่มีบทเรียน</div>';
+    if (!$lessons) return '<div class="lesson-empty-state">วิชานี้ยังไม่มีบทเรียน</div>';
     $html = '';
     foreach ($lessons as $index => $lesson) {
         $number = (int) ($lesson['position'] ?? ($index + 1));
@@ -203,8 +203,7 @@ if ($hubRole === 'student' && !$hubLoadError) {
         $hubSemester = $requestedSemester === 0 || in_array($requestedSemester,$hubSemesterView['available'],true) ? $requestedSemester : $hubSemesterView['current'];
         if ($hubSemester) $hubVisibleCourses = array_values(array_filter($hubCourses, static function ($course) use ($hubSemesterView, $hubSemester): bool {
             $courseTerms = $hubSemesterView['courses'][(string) $course['course_id']] ?? [];
-            $isEnrolledElective = !empty($course['is_enrolled']) && ($course['subject_type'] ?? '') === 'elective';
-            return $courseTerms === [] || in_array($hubSemester, $courseTerms, true) || $isEnrolledElective;
+            return $courseTerms === [] || in_array($hubSemester, $courseTerms, true);
         }));
     } catch (Throwable $error) { error_log('Student semester view failed: '.$error->getMessage()); }
 }
@@ -248,7 +247,7 @@ $hubClientCourse = $hubCourse ? [
     <link rel="stylesheet" href="assets/css/web.css?v=20261226-hub-plan-picker">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2">
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-mobile-search-fix">
 </head>
 <body class="landing-page">
@@ -514,7 +513,7 @@ $hubClientCourse = $hubCourse ? [
 </footer>
 
 <script>window.FLEXREAL_INITIAL = <?= json_encode(['courses' => $hubClientCourses, 'course' => $hubClientCourse, 'lessons' => $hubLessons, 'instructors' => $hubInstructors], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
-<script src="assets/js/web.js?v=20261228-elective-credit-cap-v1"></script>
+<script src="assets/js/web.js?v=20261228-clean-layout-v1"></script>
 
 </body>
 </html>

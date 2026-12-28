@@ -110,7 +110,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
 
     .parent-profile { transition: background .2s; padding: 8px; margin: -8px; border-radius: 10px; }
   </style>
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261022-mobile-layout-v2" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-mobile-logout-bottom">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
 </head>
@@ -191,56 +191,6 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
       </section>
 
 
-    </div>
-
-
-    <div id="page-messages" class="page">
-      <div class="page-header"><h1>ข้อความ</h1><p>การสื่อสารระหว่างผู้ปกครองและอาจารย์</p></div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title"><i class="ti ti-inbox"></i> ข้อความที่ได้รับ</div>
-          <div class="msg-item" onclick="openMsg(0)">
-            <div class="msg-top"><div class="msg-sender"><div class="unread-dot"></div>อ.สมชาย วิชาการ</div><div class="msg-time">เมื่อวาน</div></div>
-            <div class="msg-subject">วิทยาศาสตร์ ม.4/2</div>
-            <div class="msg-preview">กานต์ทำได้ดีมากในการทดสอบกลางภาค ขอแนะนำให้ฝึกเรื่องสมการเพิ่มเติมก่อนปลายภาคครับ</div>
-          </div>
-          <div class="msg-item" onclick="openMsg(1)">
-            <div class="msg-top"><div class="msg-sender"><div class="unread-dot"></div>อ.วราภรณ์ ภาษาไทย</div><div class="msg-time">23 พ.ค.</div></div>
-            <div class="msg-subject">ภาษาไทย ม.4/2</div>
-            <div class="msg-preview">เรื่องการส่งงานเขียนเรียงความ กรุณาแจ้งให้กานต์ส่งงานภายในศุกร์นี้</div>
-          </div>
-          <div class="msg-item" onclick="openMsg(2)">
-            <div class="msg-top"><div class="msg-sender" style="color: var(--text-muted);">อ.ประเสริฐ คณิตศาสตร์</div><div class="msg-time">20 พ.ค.</div></div>
-            <div class="msg-subject">คณิตศาสตร์ ม.4/2</div>
-            <div class="msg-preview">แจ้งผลสอบกลางภาค: กานต์ได้ 88 คะแนน อยู่ในเกณฑ์ดีมาก</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><i class="ti ti-send"></i> ส่งข้อความหาอาจารย์</div>
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            <div>
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 5px;">เลือกอาจารย์</div>
-              <select>
-                <option>อ.สมชาย วิชาการ (วิทยาศาสตร์)</option>
-                <option>อ.วราภรณ์ ภาษาไทย</option>
-                <option>อ.ประเสริฐ คณิตศาสตร์</option>
-                <option>อ.อรุณ ภาษาอังกฤษ</option>
-              </select>
-            </div>
-            <div>
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 5px;">หัวข้อ</div>
-              <input type="text" placeholder="เช่น สอบถามเรื่องการบ้าน" />
-            </div>
-            <div>
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 5px;">ข้อความ</div>
-              <textarea rows="5" placeholder="พิมพ์ข้อความ..." class="reply-input"></textarea>
-            </div>
-            <button class="reply-btn"><i class="ti ti-send"></i> ส่งข้อความ</button>
-          </div>
-        </div>
-      </div>
     </div>
 
 
@@ -368,26 +318,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
 </div>
 
 
-<div class="overlay" id="msgOverlay" onclick="closeMsg(event)">
-  <div class="msg-detail" id="msgDetail">
-    <div class="msg-detail-header">
-      <div>
-        <div style="font-weight: 600; font-size: 1rem;" id="detailSender"></div>
-        <div style="font-size: 0.75rem; color: var(--text-primary); margin-top: 2px;" id="detailSubject"></div>
-        <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 1px;" id="detailTime"></div>
-      </div>
-      <button class="msg-detail-close" onclick="document.getElementById('msgOverlay').classList.remove('open')">×</button>
-    </div>
-    <div class="msg-detail-body" id="detailBody"></div>
-    <div class="reply-box">
-      <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px;">ตอบกลับ</div>
-      <textarea class="reply-input" rows="3" placeholder="พิมพ์ข้อความตอบกลับ..."></textarea>
-      <button class="reply-btn"><i class="ti ti-send"></i> ส่ง</button>
-    </div>
-  </div>
-</div>
-
-  <script src="assets/js/parent_dashboard.js?v=20261225-course-modal-v2"></script>
+  <script src="assets/js/parent_dashboard.js?v=20261228-clean-layout-v1"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>
