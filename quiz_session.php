@@ -37,6 +37,10 @@ if ($courseId === false || $lessonIndex === false || !in_array($action, ['start'
 
 try {
     require_once __DIR__ . '/config/db.php';
+    require_once __DIR__ . '/student_semester_lib.php';
+    if (!studentCourseTermAvailable(studentSemesterView($conn, $studentId), (string)$courseId)) {
+        quizSessionResponse(['status' => 'error', 'message' => 'กรุณาผ่านภาคเรียนก่อนหน้าก่อนทำแบบทดสอบ'], 409);
+    }
     $conn->beginTransaction();
 
     $lessonStmt = $conn->prepare(

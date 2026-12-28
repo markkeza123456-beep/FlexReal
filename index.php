@@ -192,7 +192,7 @@ try {
     $hubLoadError = true;
     error_log('Learning Hub SSR query failed: ' . $error->getMessage());
 }
-$hubSemesterView = ['courses'=>[], 'available'=>[], 'current'=>0];
+$hubSemesterView = ['courses'=>[], 'available'=>[], 'current'=>0, 'unlocked'=>[]];
 $hubSemester = 0;
 $hubVisibleCourses = $hubCourses;
 $hubUnenrolledCourses = [];
@@ -200,7 +200,7 @@ if ($hubRole === 'student' && !$hubLoadError) {
     try {
         $hubSemesterView = studentSemesterView($conn,$hubUserId);
         $requestedSemester = (int)($_GET['semester'] ?? $hubSemesterView['current']);
-        $hubSemester = $requestedSemester === 0 || in_array($requestedSemester,$hubSemesterView['available'],true) ? $requestedSemester : $hubSemesterView['current'];
+        $hubSemester = $requestedSemester === 0 || in_array($requestedSemester,$hubSemesterView['unlocked'],true) ? $requestedSemester : $hubSemesterView['current'];
         if ($hubSemester) $hubVisibleCourses = array_values(array_filter($hubCourses, static function ($course) use ($hubSemesterView, $hubSemester): bool {
             $courseTerms = $hubSemesterView['courses'][(string) $course['course_id']] ?? [];
             return $courseTerms === [] || in_array($hubSemester, $courseTerms, true);
@@ -222,6 +222,8 @@ $hubInstructorName = trim((string) ($hubInstructor['full_name'] ?? '')) ?: 'ย�
 $hubInstructorContact = implode(' · ', array_filter([trim((string) ($hubInstructor['email'] ?? '')), trim((string) ($hubInstructor['phone'] ?? ''))]));
 $hubInstructorInfo = 'อาจารย์ผู้สอนประจำรายวิชา' . ($hubInstructorContact !== '' ? ' · ' . $hubInstructorContact : '');
 $hubDetailActive = $hubCourse !== null;
+$hubTermLocked = $hubRole === 'student' && $hubDetailActive && !studentCourseTermAvailable($hubSemesterView, (string)$hubCourse['course_id']);
+if ($hubTermLocked) $hubLessons = [];
 $hubClientCourses = array_map(static fn(array $course): array => [
     'course_id' => $course['course_id'] ?? '',
     'name' => $course['name'] ?? '',
@@ -321,7 +323,7 @@ $hubClientCourse = $hubCourse ? [
           <select id="hubSemester" name="semester" onchange="this.form.submit()" style="padding:10px;border-radius:8px">
             <option value="0" <?=$hubSemester===0?'selected':''?>>ทุกภาคเรียน</option>
             <?php foreach($hubSemesterView['available'] as $term): ?>
-              <option value="<?=$term?>" <?=$hubSemester===$term?'selected':''?>><?=hubEscape(studentSemesterLabel($term))?></option>
+              <option value="<?=$term?>" <?=$hubSemester===$term?'selected':''?> <?=!in_array($term,$hubSemesterView['unlocked'],true)?'disabled':''?>><?=hubEscape(studentSemesterLabel($term))?><?=!in_array($term,$hubSemesterView['unlocked'],true)?' · ยังไม่ปลดล็อก':''?></option>
             <?php endforeach; ?>
           </select><noscript><button>แสดง</button></noscript>
         </form>
@@ -413,7 +415,9 @@ $hubClientCourse = $hubCourse ? [
 
             <div class="course-sidebar">
                 <div class="sidebar-card">
-                    <?php if (!empty($hubCourse['is_enrolled'])): ?>
+                    <?php if ($hubTermLocked): ?>
+                        <button class="btn-enroll" id="enroll-course-btn" type="button" disabled>รอผ่านภาคเรียนก่อนหน้า</button>
+                    <?php elseif (!empty($hubCourse['is_enrolled'])): ?>
                         <a class="btn-enroll is-enrolled" id="enroll-course-btn" href="#lessons" onclick="goToCourseLearning(event)">กำลังเรียน</a>
                     <?php else: ?>
                         <button class="btn-enroll" id="enroll-course-btn" type="button" onclick="enrollCourseAndOpenLearning()"<?= !$hubDetailActive ? ' disabled' : '' ?>>เข้าเรียน</button>
@@ -513,7 +517,7 @@ $hubClientCourse = $hubCourse ? [
 </footer>
 
 <script>window.FLEXREAL_INITIAL = <?= json_encode(['courses' => $hubClientCourses, 'course' => $hubClientCourse, 'lessons' => $hubLessons, 'instructors' => $hubInstructors], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
-<script src="assets/js/web.js?v=20261228-clean-layout-v1"></script>
+<script src="assets/js/web.js?v=20261228-semester-flow-v1"></script>
 
 </body>
 </html>

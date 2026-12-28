@@ -54,6 +54,17 @@
   });
   document.getElementById('curriculumSearch')?.addEventListener('input', renderCurricula);
   document.getElementById('curriculumKind')?.addEventListener('change', renderCurricula);
+  function filterCurriculumSubjects() {
+    const query = (document.getElementById('curriculumSubjectSearch')?.value || '').trim().toLocaleLowerCase();
+    const selectedOnly = document.getElementById('curriculumSelectedOnly')?.checked;
+    document.querySelectorAll('#cs-subject-list .curriculum-subject-row').forEach(row => {
+      const selected = row.querySelector('input[name="curriculum_subjects[]"]')?.checked;
+      row.style.display = (!selectedOnly || selected) && row.textContent.toLocaleLowerCase().includes(query) ? 'flex' : 'none';
+    });
+  }
+  document.getElementById('curriculumSubjectSearch')?.addEventListener('input', filterCurriculumSubjects);
+  document.getElementById('curriculumSelectedOnly')?.addEventListener('change', filterCurriculumSubjects);
+  document.getElementById('cs-subject-list')?.addEventListener('change', filterCurriculumSubjects);
 
   document.getElementById('menuBtn')?.addEventListener('click', (event) => {
     sidebar?.classList.toggle('open');
@@ -1209,6 +1220,10 @@
     try {
       const data = await fetchJson(`api_staff.php?action=getCurriculumSubjects&curriculum_id=${encodeURIComponent(id)}`);
       const listContainer = document.getElementById('cs-subject-list');
+      const search = document.getElementById('curriculumSubjectSearch');
+      const selectedOnly = document.getElementById('curriculumSelectedOnly');
+      if (search) search.value = '';
+      if (selectedOnly) selectedOnly.checked = false;
       const readOnly = Number(curricula.find(item => String(item.id) === String(id))?.is_template) === 1;
       document.querySelector('#csForm button[type="submit"]').hidden = readOnly;
       const visible = readOnly ? data.subjects.filter(sub => data.selected.some(id => String(id) === String(sub.id))) : data.subjects;
@@ -1219,6 +1234,7 @@
          listContainer.innerHTML = visible.map(sub => {
             const isChecked = Array.isArray(data.selected) && data.selected.some(id => String(id) === String(sub.id)) ? 'checked' : '';
             const mappedType = data.selected_types?.[String(sub.id)] || '';
+            const terms = data.placements?.[String(sub.id)]?.semesters || [];
             return `
               <div class="curriculum-subject-row" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px; border-radius:10px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,107,26,0.05)'" onmouseout="this.style.background='transparent'">
                 <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:240px"><input type="checkbox" name="curriculum_subjects[]" value="${escapeHtml(sub.id)}" ${isChecked} style="width:18px; height:18px; accent-color:var(--orange); cursor:pointer;"><span><strong style="color:var(--orange);">${escapeHtml(sub.official_code || sub.code || sub.id)}</strong> - ${escapeHtml(sub.name)} · ${escapeHtml(sub.credits)} หน่วยกิต
@@ -1229,6 +1245,10 @@
                   <option value="auto_elective" ${mappedType === 'auto_elective' ? 'selected' : ''}>วิชาเพิ่มเติมประจำสาย</option>
                   <option value="elective" ${mappedType === 'elective' ? 'selected' : ''}>ตัวเลือกเพิ่มเติม</option>
                 </select>
+                <fieldset class="curriculum-term-options" data-course="${escapeHtml(sub.id)}">
+                  <legend>ภาคเรียน</legend>
+                  ${Array.from({length: 6}, (_, i) => i + 1).map(term => `<label><input type="checkbox" value="${term}" ${terms.map(Number).includes(term) ? 'checked' : ''}> ม.${4 + Math.floor((term - 1) / 2)}/${(term - 1) % 2 + 1}</label>`).join('')}
+                </fieldset>
               </div>
             `;
          }).join('');
@@ -1247,10 +1267,15 @@
     const checkboxes = document.querySelectorAll('input[name="curriculum_subjects[]"]:checked');
     const selectedSubjects = Array.from(checkboxes).map(cb => ({
       id: cb.value,
-      type: document.querySelector(`[name="curriculum_subject_type[${CSS.escape(cb.value)}]"]`)?.value || ''
+      type: document.querySelector(`[name="curriculum_subject_type[${CSS.escape(cb.value)}]"]`)?.value || '',
+      semesters: Array.from(document.querySelectorAll(`.curriculum-term-options[data-course="${CSS.escape(cb.value)}"] input:checked`)).map(input => Number(input.value))
     }));
     if (selectedSubjects.some(subject => !['compulsory', 'elective', 'auto_elective'].includes(subject.type))) {
       showToast('กรุณาเลือกประเภทวิชาของรายวิชาที่อยู่ในหลักสูตรให้ครบ', 'error');
+      return;
+    }
+    if (selectedSubjects.some(subject => !subject.semesters.length)) {
+      showToast('กรุณากำหนดภาคเรียนอย่างน้อยหนึ่งเทอมให้ทุกวิชาที่เลือก', 'error');
       return;
     }
     const formData = new FormData();

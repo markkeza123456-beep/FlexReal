@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/student_semester_lib.php';
+
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
@@ -92,6 +94,7 @@ function graduationSummary(PDO $conn, string $studentId): array
 
     $planQuery=$conn->prepare("SELECT c.total_credits FROM public.student_curricula sc JOIN public.curricula c USING(curriculum_id) WHERE sc.student_id=? AND sc.status='active' ORDER BY sc.enrolled_at DESC LIMIT 1");
     $planQuery->execute([$studentId]); $plan=$planQuery->fetch(PDO::FETCH_ASSOC) ?: [];
+    $termView = studentSemesterView($conn, $studentId);
     return [
         'has_courses' => $total > 0,
         'total_courses' => $total,
@@ -101,6 +104,9 @@ function graduationSummary(PDO $conn, string $studentId): array
         'completed_compulsory_courses' => $completedCompulsory,
         'elective_courses' => $electives,
         'completed_elective_courses' => $completedElectives,
+        'current_semester' => $termView['current'],
+        'semester_counts' => $termView['counts'][$termView['current']] ?? null,
+        'unplaced_courses' => $termView['unplaced'],
         'completed_credits' => max(0.0, (float) ($row['completed_credits'] ?? 0)),
         'progress_percent' => $percent,
         'eligible' => $compulsory > 0 && $completedCompulsory >= $compulsory && (float)($row['completed_credits']??0) >= (float)($plan['total_credits']??0),

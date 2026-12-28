@@ -633,7 +633,7 @@ try {
                 $existingStmt->execute([':id' => $curriculumId]);
                 $existingIds = array_map('strval', $existingStmt->fetchAll(PDO::FETCH_COLUMN));
                 $selectedIds = [];
-                $insertStmt = $conn->prepare("INSERT INTO public.curriculum_courses (curriculum_id, course_id, requirement_type, auto_enroll) SELECT :cid, course_id, :requirement_type, CAST(:auto AS boolean) FROM public.courses WHERE course_id = :sid ON CONFLICT (curriculum_id, course_id) DO UPDATE SET requirement_type = EXCLUDED.requirement_type, auto_enroll=EXCLUDED.auto_enroll, updated_at = NOW()");
+                $insertStmt = $conn->prepare("INSERT INTO public.curriculum_courses (curriculum_id, course_id, requirement_type, auto_enroll, semesters) SELECT :cid, course_id, :requirement_type, CAST(:auto AS boolean), CAST(:semesters AS jsonb) FROM public.courses WHERE course_id = :sid ON CONFLICT (curriculum_id, course_id) DO UPDATE SET requirement_type = EXCLUDED.requirement_type, auto_enroll=EXCLUDED.auto_enroll, semesters=EXCLUDED.semesters, updated_at = NOW()");
                 if (!empty($subjectIds) && is_array($subjectIds)) {
                     $usedSubjects = [];
                     foreach ($subjectIds as $selection) {
@@ -645,10 +645,14 @@ try {
                             $type = 'elective';
                         }
                         if ($sid === '' || !ctype_digit($sid) || !in_array($type, ['compulsory', 'elective', 'auto_elective'], true)) throw new RuntimeException('ประเภทวิชาในหลักสูตรไม่ถูกต้อง');
+                        $semesters = is_array($selection) ? ($selection['semesters'] ?? []) : [];
+                        if (!is_array($semesters) || !$semesters || array_filter($semesters, static fn($term) => !is_numeric($term) || (int)$term != $term || (int)$term < 1 || (int)$term > 6)) throw new RuntimeException('กรุณากำหนดภาคเรียนให้ถูกต้อง');
+                        $semesters = array_values(array_unique(array_map('intval', $semesters)));
+                        sort($semesters);
                         if (isset($usedSubjects[$sid])) throw new RuntimeException('พบรายวิชาซ้ำในรายการหลักสูตร');
                         $usedSubjects[$sid] = true;
                         $selectedIds[] = $sid;
-                        $insertStmt->execute([':cid' => $curriculumId, ':sid' => $sid, ':requirement_type' => $type === 'compulsory' ? 'required' : 'elective', ':auto' => $type === 'auto_elective' ? 'true' : 'false']);
+                        $insertStmt->execute([':cid' => $curriculumId, ':sid' => $sid, ':requirement_type' => $type === 'compulsory' ? 'required' : 'elective', ':auto' => $type === 'auto_elective' ? 'true' : 'false', ':semesters' => json_encode($semesters, JSON_THROW_ON_ERROR)]);
                         if ($insertStmt->rowCount() < 1) throw new RuntimeException('ไม่พบรายวิชาที่ต้องการบันทึก');
                     }
                 }

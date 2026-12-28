@@ -54,7 +54,7 @@ if ($displayName !== '') {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261228-clean-layout-v1" />
+  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261228-semester-flow-v1" />
   <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-centered-mobile-logout">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
@@ -335,13 +335,17 @@ if ($displayName !== '') {
         <div class="page-header">
           <div>
             <div class="page-title" id="csTitle">จัดการวิชาเข้าหลักสูตร</div>
-            <div class="page-sub">เลือกรายวิชาที่ต้องการรวมไว้ในหลักสูตรนี้</div>
+            <div class="page-sub">เลือกรายวิชา ประเภท และภาคเรียนที่เปิดให้เรียนในหลักสูตรนี้</div>
           </div>
           <button class="btn-ghost btn-back" data-goto="curriculum-list">← กลับรายการ</button>
         </div>
         <form class="form-card" id="csForm" style="max-width:100%;">
           <input type="hidden" id="cs-curriculum-id" />
           <div class="form-section-label">รายวิชาในระบบ</div>
+          <div class="curriculum-list-tools">
+            <label>ค้นหารายวิชา <input type="search" id="curriculumSubjectSearch" placeholder="ชื่อหรือรหัสวิชา"></label>
+            <label class="curriculum-selected-filter"><span><input type="checkbox" id="curriculumSelectedOnly"> แสดงเฉพาะวิชาที่เลือก</span></label>
+          </div>
           <div id="cs-subject-list" style="display:flex;flex-direction:column;gap:4px;margin-bottom:24px;">
             <p style="color:var(--text-muted);text-align:center;padding:20px;">กำลังโหลดรายวิชา...</p>
           </div>
@@ -878,7 +882,7 @@ if ($displayName !== '') {
 
   <div class="toast" id="toast"></div>
 
-  <script src="assets/js/staffdash.js?v=20261228-clean-layout-v1"></script>
+  <script src="assets/js/staffdash.js?v=20261228-semester-flow-v1"></script>
   <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>

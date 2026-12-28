@@ -656,6 +656,16 @@ async function checkCourseEnrollment(subjectId) {
         const result = await response.json();
         if (result.status === 'success') {
             const isEnrolled = Boolean(result.enrolled);
+            if (result.term_locked) {
+                enrolledCourses[subjectId] = false;
+                if (subjectId === currentSubjectId) {
+                    updateEnrollButton(false, true, result);
+                    const button = document.getElementById('enroll-course-btn');
+                    if (button) button.textContent = 'รอผ่านภาคเรียนก่อนหน้า';
+                    setCurriculumAccess(false);
+                }
+                return false;
+            }
             enrolledCourses[subjectId] = isEnrolled;
             if (subjectId !== currentSubjectId) return isEnrolled;
             updateEnrollButton(isEnrolled, Boolean(result.selection_blocked), result);

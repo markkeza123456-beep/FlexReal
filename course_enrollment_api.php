@@ -135,6 +135,12 @@ try {
             jsonResponse(['status' => 'error', 'message' => 'ยังไม่มีหลักสูตรที่เจ้าหน้าที่เปิดใช้งานให้บัญชีนี้'], 403);
         }
         $curriculumId = (string) $plan['curriculum_id'];
+        require_once __DIR__ . '/student_semester_lib.php';
+        $termView = studentSemesterView($conn, $studentId);
+        if (!studentCourseTermAvailable($termView, $courseId)) {
+            $conn->rollBack();
+            jsonResponse(['status' => 'error', 'message' => 'กรุณาผ่านรายวิชาของภาคเรียนก่อนหน้าก่อนเข้าเรียนวิชานี้'], 409);
+        }
         $requiredCredits = max(0.0, (float) $plan['elective_credit_requirement']);
 
         $course = $conn->prepare(
@@ -237,6 +243,8 @@ try {
     $isEnrolled = in_array(strtolower((string) $row['is_enrolled']), ['1', 't', 'true'], true);
     $wouldExceed = $isElective && !$isEnrolled && $currentElectiveCredits + $courseCredits > $requiredCredits + 0.0001;
     $isFull = $isElective && !$isEnrolled && $currentElectiveCredits >= $requiredCredits - 0.0001;
+    require_once __DIR__ . '/student_semester_lib.php';
+    $termLocked = !studentCourseTermAvailable(studentSemesterView($conn, $studentId), $courseId);
     $blockedMessage = $isFull
         ? 'เลือกวิชาเลือกครบ ' . rtrim(rtrim(number_format($requiredCredits, 2), '0'), '.') . ' หน่วยกิตแล้ว'
         : ($wouldExceed
@@ -247,8 +255,9 @@ try {
         'enrolled' => $isEnrolled,
         'course_id' => $courseId,
         'subject_id' => $courseId,
-        'selection_blocked' => $isFull || $wouldExceed,
-        'selection_blocked_message' => $blockedMessage,
+        'term_locked' => $termLocked,
+        'selection_blocked' => $termLocked || $isFull || $wouldExceed,
+        'selection_blocked_message' => $termLocked ? 'กรุณาผ่านภาคเรียนก่อนหน้าก่อน' : $blockedMessage,
         'elective_credits' => $currentElectiveCredits,
         'elective_credit_requirement' => $requiredCredits,
         'elective_credits_remaining' => max(0.0, $requiredCredits - $currentElectiveCredits),

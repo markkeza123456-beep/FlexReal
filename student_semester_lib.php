@@ -15,21 +15,48 @@ function studentSemesterView(PDO $conn,string $studentId): array {
    LEFT JOIN LATERAL (SELECT status,score,total_score FROM public.quiz_attempts a WHERE a.student_id=sc.student_id AND a.lesson_id=l.lesson_id ORDER BY a.submitted_at DESC,a.attempt_number DESC LIMIT 1) qa ON true
    WHERE sc.student_id=? GROUP BY sc.course_id,sc.status
   )
-  SELECT cc.course_id,cc.semesters,COALESCE(r.complete,false) complete,(r.course_id IS NOT NULL) AS is_enrolled FROM plan
+  SELECT cc.course_id,cc.semesters,cc.requirement_type,cc.auto_enroll,COALESCE(r.complete,false) complete,(r.course_id IS NOT NULL) AS is_enrolled FROM plan
   JOIN public.curriculum_courses cc USING(curriculum_id)
   LEFT JOIN results r USING(course_id)");
- $q->execute([$studentId,$studentId]); $terms=[]; $pending=[]; $available=[];
+ $q->execute([$studentId,$studentId]); $terms=[]; $pending=[]; $available=[]; $blockers=[]; $counts=[]; $unplaced=0;
  foreach($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
   $list=json_decode((string)$r['semesters'],true) ?: [];
   $list=array_values(array_unique(array_filter(array_map('intval',$list),static fn($n)=>$n>=1 && $n<=6)));
   $terms[(string)$r['course_id']]=$list;
   $complete=in_array(strtolower((string)$r['complete']),['1','t','true','yes'],true);
   $isEnrolled=in_array(strtolower((string)$r['is_enrolled']),['1','t','true','yes'],true);
-  foreach($list as $n) { $available[$n]=true; if($isEnrolled && !$complete) $pending[$n]=true; }
+  $automatic=in_array(strtolower((string)$r['auto_enroll']),['1','t','true','yes'],true);
+  $needed=$r['requirement_type']==='required' || $automatic || $isEnrolled;
+  if($needed && !$list) $unplaced++;
+  foreach($list as $n) {
+   $available[$n]=true;
+   if($needed) {
+    $kind=$r['requirement_type']==='required'?'required':'elective';
+    $counts[$n][$kind.'_total']=($counts[$n][$kind.'_total']??0)+1;
+    if($complete) $counts[$n][$kind.'_done']=($counts[$n][$kind.'_done']??0)+1;
+   }
+   if($needed && !$complete) { $pending[$n]=true; $blockers[$n][]=(string)$r['course_id']; }
+  }
  }
  $available=array_keys($available); sort($available);
  $pending=array_keys($pending); sort($pending);
- return ['courses'=>$terms,'available'=>$available,'current'=>$pending[0]??($available ? max($available) : 0)];
+ $current=$pending[0]??($available ? max($available) : 0);
+ $unlocked=array_values(array_filter($available,static fn($n)=>$n <= $current));
+ return ['courses'=>$terms,'available'=>$available,'current'=>$current,'unlocked'=>$unlocked,'blockers'=>$blockers,'counts'=>$counts,'unplaced'=>$unplaced];
+}
+
+function studentCourseTermAvailable(array $view, string $courseId): bool {
+ $terms=$view['courses'][$courseId]??[];
+ // Existing courses without a placement remain available until staff assigns a term.
+ if(!$terms) return true;
+ return min($terms) <= (int)($view['current']??0);
+}
+
+function studentLessonTermAvailable(PDO $conn, string $studentId, int $lessonId): bool {
+ $q=$conn->prepare('SELECT course_id FROM public.lessons WHERE lesson_id=?');
+ $q->execute([$lessonId]);
+ $courseId=$q->fetchColumn();
+ return $courseId !== false && studentCourseTermAvailable(studentSemesterView($conn,$studentId),(string)$courseId);
 }
 function studentSemesterLabel(int $n): string {
  return 'ม.'.(4+intdiv($n-1,2)).' เทอม '.(($n-1)%2+1);

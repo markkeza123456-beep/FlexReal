@@ -69,6 +69,10 @@ $position = max(1, (int) ($_GET['lesson'] ?? 1));
 if ($courseId === '') lessonViewerError('ไม่พบรหัสรายวิชา');
 
 try {
+    require_once __DIR__ . '/student_semester_lib.php';
+    if (!studentCourseTermAvailable(studentSemesterView($conn, (string) $_SESSION['user_id']), $courseId)) {
+        lessonViewerError('กรุณาผ่านรายวิชาของภาคเรียนก่อนหน้าก่อนอ่านบทเรียนนี้', 403);
+    }
     $enrollment = $conn->prepare("SELECT 1 FROM public.student_courses WHERE student_id = :student_id AND course_id = :course_id AND status = 'active'");
     $enrollment->execute([':student_id' => (string) $_SESSION['user_id'], ':course_id' => $courseId]);
     if (!$enrollment->fetchColumn()) lessonViewerError('กรุณาลงรายวิชาก่อนอ่านเอกสาร', 403);

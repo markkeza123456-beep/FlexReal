@@ -396,7 +396,7 @@ try {
             'score_earned' => $scoreEarned,
             'score_total' => $scoreTotal,
         ],
-        'semesters' => ['available'=>$semesterView['available'],'current'=>$semesterView['current']],
+        'semesters' => ['available'=>$semesterView['available'],'current'=>$semesterView['current'],'unlocked'=>$semesterView['unlocked']],
         'courses' => $courses,
         'catalog_courses' => $catalogCourses,
     ]);

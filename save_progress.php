@@ -40,6 +40,10 @@ if ($lessonId === false || !in_array($progressType, ['video', 'document'], true)
 }
 
 try {
+    require_once __DIR__ . '/student_semester_lib.php';
+    if (!studentLessonTermAvailable($conn, $studentId, $lessonId)) {
+        progressJson(['ok' => false, 'message' => 'กรุณาผ่านภาคเรียนก่อนหน้าก่อนเรียนบทนี้'], 409);
+    }
     require_once __DIR__ . '/config/db.php';
     $lesson = $conn->prepare('SELECT l.lesson_id, l.course_id FROM public.lessons l JOIN public.student_courses sc ON sc.course_id = l.course_id AND sc.student_id = :student_id AND sc.status = \'active\' WHERE l.lesson_id = :lesson_id LIMIT 1');
     $lesson->execute([':student_id' => $studentId, ':lesson_id' => $lessonId]);

@@ -70,6 +70,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                         <div>
                             <h2 id="graduationTrackerTitle">ความคืบหน้าหลักสูตร</h2>
                             <p id="graduationTrackerMessage" class="graduation-tracker-message" role="status" aria-live="polite">กำลังคำนวณความคืบหน้า...</p>
+                            <p id="graduationSemesterSummary" class="graduation-tracker-message"></p>
                         </div>
                         <strong id="graduationCoursesLabel" class="graduation-credits-label">— / — วิชา</strong>
                     </div>
@@ -272,7 +273,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261226-semester-filter"></script>
+    <script src="assets/js/student_dashboard.js?v=20261228-semester-flow-v1"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

@@ -151,7 +151,12 @@ function setupSemesterFilter(info) {
     const select = document.getElementById('semesterFilter');
     if (!select) return;
     select.replaceChildren(new Option('ทุกภาคเรียน', 'all'));
-    for (const n of (info?.available || [])) select.add(new Option(semesterName(n), String(n)));
+    for (const n of (info?.available || [])) {
+        const locked = Array.isArray(info?.unlocked) && !info.unlocked.includes(Number(n));
+        const option = new Option(semesterName(n) + (locked ? ' · ยังไม่ปลดล็อก' : ''), String(n));
+        option.disabled = locked;
+        select.add(option);
+    }
     select.value = info?.current ? String(info.current) : 'all';
     const lessonSelect = document.getElementById('lessonSemesterFilter');
     if (lessonSelect) {
@@ -474,7 +479,20 @@ function renderGraduationTracker(graduation) {
     const requiredTotal = Number(graduation?.compulsory_courses || 0);
     const electiveDone = Number(graduation?.completed_elective_courses || 0);
     const electiveTotal = Number(graduation?.elective_courses || 0);
-    countLabel.textContent = `วิชาบังคับ ${requiredDone}/${requiredTotal} · วิชาเลือก ${electiveDone}/${electiveTotal}`;
+    const term = Number(graduation?.current_semester || 0);
+    const counts = graduation?.semester_counts;
+    countLabel.textContent = term && counts
+        ? `${semesterName(term)} · วิชาบังคับ ${counts.required_done || 0}/${counts.required_total || 0} · วิชาเลือก ${counts.elective_done || 0}/${counts.elective_total || 0}`
+        : `รวมหลักสูตร · วิชาบังคับ ${requiredDone}/${requiredTotal} · วิชาเลือกที่ลงทะเบียน ${electiveDone}/${electiveTotal}`;
+    const termSummary = document.getElementById('graduationSemesterSummary');
+    if (termSummary) {
+        termSummary.textContent = term && counts
+            ? `รวมหลักสูตร · วิชาบังคับ ${requiredDone}/${requiredTotal} · วิชาเลือกที่ลงทะเบียน ${electiveDone}/${electiveTotal}`
+            : 'ยังไม่ได้กำหนดภาคเรียนของรายวิชา กรุณาติดต่อเจ้าหน้าที่';
+        if (Number(graduation?.unplaced_courses || 0) > 0) {
+            termSummary.textContent += ` · มี ${Number(graduation.unplaced_courses)} วิชาที่ยังไม่กำหนดเทอม`;
+        }
+    }
     fill.style.width = `${percent}%`;
     track.setAttribute('aria-valuenow', String(percent));
     percentLabel.textContent = `${percent}%`;

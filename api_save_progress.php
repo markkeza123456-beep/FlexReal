@@ -46,6 +46,10 @@ if ($lessonId === false || $progressValue === false || !is_finite((float) $progr
 try {
     // Database connection only; this API intentionally has no page/layout includes.
     require_once __DIR__ . '/config/db.php';
+    require_once __DIR__ . '/student_semester_lib.php';
+    if (!studentLessonTermAvailable($conn, $studentId, $lessonId)) {
+        sendProgressApiResponse(['status' => 'error', 'ok' => false, 'message' => 'กรุณาผ่านภาคเรียนก่อนหน้าก่อนเรียนบทนี้'], 409);
+    }
     $lesson = $conn->prepare('SELECT l.lesson_id FROM public.lessons l JOIN public.student_courses sc ON sc.course_id = l.course_id AND sc.student_id = :student_id AND sc.status = \'active\' WHERE l.lesson_id = :lesson_id LIMIT 1');
     $lesson->execute([':student_id' => $studentId, ':lesson_id' => $lessonId]);
     if (!$lesson->fetch(PDO::FETCH_ASSOC)) {
