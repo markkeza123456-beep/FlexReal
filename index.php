@@ -203,7 +203,8 @@ if ($hubRole === 'student' && !$hubLoadError) {
         $hubSemester = $requestedSemester === 0 || in_array($requestedSemester,$hubSemesterView['available'],true) ? $requestedSemester : $hubSemesterView['current'];
         if ($hubSemester) $hubVisibleCourses = array_values(array_filter($hubCourses, static function ($course) use ($hubSemesterView, $hubSemester): bool {
             $courseTerms = $hubSemesterView['courses'][(string) $course['course_id']] ?? [];
-            return $courseTerms === [] || in_array($hubSemester, $courseTerms, true);
+            $isEnrolledElective = !empty($course['is_enrolled']) && ($course['subject_type'] ?? '') === 'elective';
+            return $courseTerms === [] || in_array($hubSemester, $courseTerms, true) || $isEnrolledElective;
         }));
     } catch (Throwable $error) { error_log('Student semester view failed: '.$error->getMessage()); }
 }
@@ -347,7 +348,7 @@ $hubClientCourse = $hubCourse ? [
 
             <div class="course-section-block">
                 <div class="section-head-row">
-                    <h2 class="section-title">วิชาที่ยังไม่เรียน</h2>
+                    <h2 class="section-title">วิชาที่ยังไม่ได้ลงทะเบียน</h2>
                 </div>
                 <div class="course-carousel">
                     <button class="carousel-control" type="button" aria-label="เลื่อนวิชาที่ยังไม่เรียนไปทางซ้าย" onclick="scrollCourseCarousel('elective-course-grid', -1)">‹</button>
