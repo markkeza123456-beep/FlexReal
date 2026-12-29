@@ -15,7 +15,7 @@ $_SESSION['student_pin_reset_csrf'] = $studentPinResetCsrf;
   <title>ลืม PIN - Flexible Learning Hub</title>
   <link rel="stylesheet" href="assets/css/login.css?v=20261021-brighter-success-green">
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
   <style>.step-2,.step-3{display:none}</style>
 </head>
 <body>

@@ -8,7 +8,7 @@ $pageTitle = (string) ($pageTitle ?? 'Flexible Learning Hub');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=20261022-review-note-fixed-size">
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
 </head>
 <body>

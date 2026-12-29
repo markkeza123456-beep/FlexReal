@@ -17,7 +17,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
     <title>Flexible Learning Hub - Student Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/student_dashboard.css?v=20261225-resume-progress-filter-v1">
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-student-mobile-report-overflow-v1">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
     <link rel="stylesheet" href="assets/css/learning_notifications.css?v=8">
