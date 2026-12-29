@@ -397,6 +397,7 @@ try {
             'score_total' => $scoreTotal,
         ],
         'semesters' => ['available'=>$semesterView['available'],'current'=>$semesterView['current'],'unlocked'=>$semesterView['unlocked']],
+        'elective_credits' => studentElectiveCreditProgress($conn, $studentId),
         'courses' => $courses,
         'catalog_courses' => $catalogCourses,
     ]);

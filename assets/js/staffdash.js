@@ -918,7 +918,7 @@
         return `
         <tr>
           <td class="mono">${escapeHtml(subject.official_code || subject.code)}</td>
-          <td>${escapeHtml(subject.name)}</td>
+          <td><span class="staff-course-name">${subject.image_path ? `<img class="staff-course-thumbnail" src="${escapeHtml(subject.image_path)}" alt="">` : `<span class="staff-course-placeholder" aria-hidden="true">▤</span>`}<span>${escapeHtml(subject.name)}</span></span></td>
           <td><span class="badge ${type === 'varies' ? '' : isCompulsory ? 'compulsory' : 'elective'}">${typeLabel}</span> · ${escapeHtml(subject.credit)} หน่วยกิต</td>
           <td style="color:var(--orange); font-weight:500;">${escapeHtml(subject.teacher_name || 'ยังไม่มีผู้ดูแล')}</td>
           <td>${escapeHtml(subject.created_by_name || '-')}</td>

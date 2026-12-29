@@ -20,7 +20,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
     <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-student-mobile-report-overflow-v1">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
-    <link rel="stylesheet" href="assets/css/learning_notifications.css?v=5">
+    <link rel="stylesheet" href="assets/css/learning_notifications.css?v=8">
 </head>
 <body class="student-dashboard-page">
     <div class="dashboard-container">
@@ -39,9 +39,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                 <button type="button" class="menu-item" id="btn-reports">
                     <span class="icon"></span> รายงานผล
                 </button>
-                <button type="button" class="menu-item" id="btn-notifications">
-                    <span class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20a2 2 0 0 0 4 0"/></svg></span> แจ้งเตือน <span class="notification-badge" id="notificationBadge" hidden></span>
-                </button>
+
             </nav>
             <a href="logout.php" class="btn-logout" onclick="return confirm('ต้องการออกจากระบบหรือไม่?')">
                 <span></span> ออกจากระบบ
@@ -67,7 +65,14 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                         <p id="dashboardOwnerName"></p>
                         <p id="dashboardLoadError" class="dashboard-load-error" role="status" hidden></p>
                     </div>
+                    <?php $notificationRole = 'student'; include __DIR__ . '/components/notification_dropdown.php'; ?>
                 </header>
+
+                <section class="content-card elective-credit-card" aria-labelledby="electiveCreditTitle">
+                    <div class="graduation-tracker-heading"><h2 id="electiveCreditTitle">หน่วยกิตวิชาเลือก</h2><strong id="electiveCreditLabel">กำลังโหลด...</strong></div>
+                    <progress id="electiveCreditProgress" value="0" max="1" aria-label="หน่วยกิตวิชาเลือกที่ลงทะเบียน"></progress>
+                    <p id="electiveCreditHelp">นับหน่วยกิตวิชาเลือกที่ลงทะเบียนในหลักสูตร</p>
+                </section>
 
                 <section class="content-card graduation-tracker" aria-labelledby="graduationTrackerTitle">
                     <div class="graduation-tracker-heading">
@@ -90,9 +95,9 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
                 <section class="stats-grid student-stats-grid">
                     <div class="stat-card orange">
-                        <p class="label">รายวิชาที่เปิดสอน</p>
+                        <p class="label">วิชาในหลักสูตร</p>
                         <p class="value" id="statCourseCount">0</p>
-                        <span class="sub-value">รายวิชาที่ค้นหาและลงทะเบียนได้</span>
+                        <span class="sub-value">รายวิชาที่กำหนดในหลักสูตรของคุณ</span>
                     </div>
                     <div class="stat-card blue">
                         <p class="label">ครั้งที่ทำแบบทดสอบ</p>
@@ -118,16 +123,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                             <input type="search" id="courseSearch" placeholder="ค้นหาวิชาเรียน...">
                         </div>
                     </div>
-                    <section id="curriculumPreview" hidden style="margin:16px 0;padding:16px;border:1px solid #ddd;border-radius:12px">
-                        <h3>ดูรายวิชาตัวอย่าง ม.ปลาย</h3>
-                        <p>ยังไม่มีหลักสูตรที่กำหนดให้บัญชีนี้ เลือกแผนเพื่อดูรายวิชาและหน่วยกิตได้</p>
-                        <label for="previewPlan">แผนการเรียน</label>
-                        <select id="previewPlan" style="max-width:100%;padding:8px"></select>
-                        <p id="previewSummary" role="status"></p>
-                        <div style="max-height:420px;overflow:auto">
-                            <table class="data-table"><thead><tr><th>รหัส</th><th>รายวิชา</th><th>หน่วยกิต</th><th>ภาคเรียน</th></tr></thead><tbody id="previewCourses"></tbody></table>
-                        </div>
-                    </section>
+                    <p id="noCurriculumNotice" role="status" hidden>ยังไม่มีหลักสูตรที่ยืนยัน กรุณาติดต่อเจ้าหน้าที่เพื่อกำหนดหลักสูตร</p>
                     <section class="resume-learning-card" id="resumeLearningCard" aria-live="polite" hidden></section>
                     <div class="table-responsive">
                         <table class="data-table course-progress-table">
@@ -140,7 +136,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
                             <thead>
                                 <tr>
                                     <th>ลำดับ</th>
-                                    <th>รายวิชาทั้งหมดบนเว็บไซต์</th>
+                                    <th>รายวิชาในหลักสูตร</th>
                                     <th>ความคืบหน้า</th>
                                     <th>สถานะผลการเรียน</th>
                                 </tr>
@@ -184,13 +180,7 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
             </section>
 
 
-            <section id="notifications-page" class="content-section" style="display:none">
-                <header class="header"><div class="welcome"><h1>แจ้งเตือน</h1><p>ติดตามข้อมูลการเรียนและสถานะคำขอของคุณ</p></div></header>
-                <div class="notification-panel">
-                    <button type="button" class="notification-read-all" id="notificationReadAll">ทำเครื่องหมายว่าอ่านทั้งหมด</button>
-                    <div id="notificationList" aria-live="polite"></div>
-                </div>
-            </section>
+
             <section id="settings-page" class="content-section" style="display: none;">
                 <header class="header profile-settings-header">
                     <div class="welcome">
@@ -284,8 +274,8 @@ if (!isset($_SESSION['user_id']) || $profileRole !== 'student') {
 
         </main>
     </div>
-    <script src="assets/js/student_dashboard.js?v=20261228-semester-flow-v1"></script>
-    <script src="assets/js/learning_notifications.js?v=7"></script>
+    <script src="assets/js/student_dashboard.js?v=20261229-dashboard-menu-v2"></script>
+    <script src="assets/js/learning_notifications.js?v=8"></script>
     <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

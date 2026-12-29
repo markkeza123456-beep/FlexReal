@@ -1117,3 +1117,8 @@ body:has(#page-graduation-requests.active) .main-wrap > .topbar { display: none;
 .curriculum-selected-filter span { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; }
 .curriculum-term-options input,
 .curriculum-selected-filter input { width: auto; min-height: 0; }
+
+.staff-course-name { display: inline-flex; align-items: center; gap: 10px; }
+.staff-course-thumbnail, .staff-course-placeholder { width: 48px; height: 34px; border-radius: 6px; flex: 0 0 48px; }
+.staff-course-thumbnail { object-fit: cover; }
+.staff-course-placeholder { display: inline-flex; align-items: center; justify-content: center; background: #e3edfa; color: #345b91; }

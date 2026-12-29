@@ -3,7 +3,21 @@
   const badge = document.getElementById('notificationBadge');
   const readAll = document.getElementById('notificationReadAll');
   if (!list || !badge || !readAll) return;
-  const student = Boolean(document.getElementById('notifications-page'));
+  const dropdown = document.querySelector('.notification-dropdown');
+  const toggle = document.getElementById('notificationToggle');
+  const popover = document.getElementById('notificationPopover');
+  const student = dropdown ? dropdown.dataset.notificationRole === 'student' : Boolean(document.getElementById('notifications-page'));
+  function setPopover(open) {
+    if (!toggle || !popover) return;
+    popover.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (!open && dropdown && notificationDialog) notificationDialog.hidden = true;
+  }
+  toggle?.addEventListener('click', () => setPopover(popover.hidden));
+  document.addEventListener('click', event => { if (dropdown && !dropdown.contains(event.target)) setPopover(false); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && popover && !popover.hidden) { setPopover(false); toggle.focus(); }
+  });
   let items = [];
   let linkRequests = [];
   let linkCsrf = '';
@@ -32,10 +46,13 @@
   let notificationDialog = null;
   function openNotification(item) {
     if (!notificationDialog) {
-      notificationDialog = document.createElement('dialog');
+      notificationDialog = document.createElement(dropdown ? 'div' : 'dialog');
       notificationDialog.className = 'link-outcome-dialog student-notification-dialog';
       notificationDialog.setAttribute('aria-labelledby', 'studentNotificationTitle');
-      document.body.append(notificationDialog);
+      if (dropdown) {
+        notificationDialog.className = 'notification-inline-detail';
+        popover.append(notificationDialog);
+      } else document.body.append(notificationDialog);
     }
     notificationDialog.replaceChildren();
     const title = document.createElement('h2');
@@ -50,7 +67,8 @@
     close.className = 'notification-dialog-close';
     close.setAttribute('aria-label', 'ปิด');
     close.textContent = '×';
-    close.addEventListener('click', () => notificationDialog.close());
+    const closeDetail = () => { if (dropdown) notificationDialog.hidden = true; else notificationDialog.close(); };
+    close.addEventListener('click', closeDetail);
     notificationDialog.append(close, title, detail, actions);
     if (item.request) {
       for (const [decision, label] of [['approved', 'ใช่'], ['rejected', 'ไม่ใช่']]) {
@@ -69,7 +87,7 @@
             if (!result.success) throw new Error(result.message || 'ดำเนินการไม่สำเร็จ');
             read.add(item.id);
             save();
-            notificationDialog.close();
+            closeDetail();
             await refresh();
           } catch (error) {
             const message = document.createElement('p');
@@ -85,7 +103,8 @@
     read.add(item.id);
     save();
     render();
-    notificationDialog.showModal();
+    if (dropdown) notificationDialog.hidden = false;
+    else notificationDialog.showModal();
   }
 
   function render() {

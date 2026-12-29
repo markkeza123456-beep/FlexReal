@@ -54,7 +54,7 @@ if ($displayName !== '') {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261228-semester-flow-v1" />
+  <link rel="stylesheet" href="assets/css/staffdash.css?v=20261229-course-covers-v1" />
   <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-centered-mobile-logout">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
@@ -469,10 +469,11 @@ if ($displayName !== '') {
           <div class="form-field">
             <label class="form-label" for="sf-image">รูปภาพปก</label>
             <div class="file-upload-control">
-              <input class="file-input-visually-hidden" type="file" id="sf-image" name="course_image" accept="image/*">
+              <input class="file-input-visually-hidden" type="file" id="sf-image" name="course_image" accept="image/jpeg,image/png,image/webp,image/gif">
               <label class="file-upload-button" for="sf-image">เลือกรูปภาพ</label>
               <span id="sf-image-name" class="file-upload-name">ยังไม่ได้เลือกไฟล์</span>
             </div>
+            <small>รองรับ JPG, PNG, WEBP และ GIF ไม่เกิน 5 MB รูปจะแสดงบนการ์ดรายวิชาเมื่อบันทึก</small>
             <div id="sf-image-preview-wrap" hidden style="margin-top:10px"><img id="sf-image-preview" alt="ตัวอย่างรูปปก" style="max-width:220px;max-height:140px;object-fit:cover;border-radius:10px"></div>
           </div>
           <div class="form-actions">
@@ -882,7 +883,7 @@ if ($displayName !== '') {
 
   <div class="toast" id="toast"></div>
 
-  <script src="assets/js/staffdash.js?v=20261228-semester-flow-v1"></script>
+  <script src="assets/js/staffdash.js?v=20261229-course-covers-v1"></script>
   <script src="assets/js/learning_progress_report.js?v=20261028-shared-timeline-v2"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>

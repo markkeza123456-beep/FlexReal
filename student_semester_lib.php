@@ -61,3 +61,18 @@ function studentLessonTermAvailable(PDO $conn, string $studentId, int $lessonId)
 function studentSemesterLabel(int $n): string {
  return 'ม.'.(4+intdiv($n-1,2)).' เทอม '.(($n-1)%2+1);
 }
+
+function studentElectiveCreditProgress(PDO $conn, string $studentId): ?array {
+ $q=$conn->prepare("WITH plan AS (
+   SELECT curriculum_id, COALESCE(c.elective_credit_requirement,21) required
+   FROM public.student_curricula sc JOIN public.curricula c USING(curriculum_id)
+   WHERE sc.student_id=? AND sc.status='active' ORDER BY sc.enrolled_at DESC LIMIT 1
+  ) SELECT plan.required, COALESCE(SUM(c.credits) FILTER (WHERE LOWER(COALESCE(sc.status,'')) IN ('active','passed','completed','tr')),0) selected
+  FROM plan LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id=plan.curriculum_id AND cc.requirement_type='elective'
+  LEFT JOIN public.courses c ON c.course_id=cc.course_id
+  LEFT JOIN public.student_courses sc ON sc.course_id=cc.course_id AND sc.student_id=?
+  GROUP BY plan.required");
+ $q->execute([$studentId,$studentId]);
+ $row=$q->fetch(PDO::FETCH_ASSOC);
+ return $row ? ['required'=>(float)$row['required'],'selected'=>(float)$row['selected']] : null;
+}

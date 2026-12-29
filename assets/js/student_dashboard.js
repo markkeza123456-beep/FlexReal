@@ -7,7 +7,6 @@ let dashboardState = {
 let graduationCsrfToken = '';
 
 const navBtns = {
-    notifications: document.getElementById('btn-notifications'),
     dashboard: document.getElementById('btn-dashboard'),
     lessons: document.getElementById('btn-lessons'),
     reports: document.getElementById('btn-reports'),
@@ -15,7 +14,6 @@ const navBtns = {
 };
 
 const pages = {
-    notifications: document.getElementById('notifications-page'),
     dashboard: document.getElementById('dashboard-page'),
     lessons: document.getElementById('lesson-page'),
     reports: document.getElementById('reports-page'),
@@ -569,43 +567,6 @@ async function submitGraduationRequest() {
     }
 }
 
-async function showCurriculumPreview() {
-    const panel = document.getElementById('curriculumPreview');
-    const select = document.getElementById('previewPlan');
-    const body = document.getElementById('previewCourses');
-    const summary = document.getElementById('previewSummary');
-    if (!panel || !select || !body || !summary) return;
-    let requestNumber = 0;
-    async function loadPlan(id = '') {
-        const current = ++requestNumber;
-        summary.textContent = 'กำลังโหลดรายวิชา...';
-        try {
-            const response = await fetch('student_dashboard_api.php?preview=1' + (id ? '&curriculum_id=' + encodeURIComponent(id) : ''), { credentials: 'same-origin' });
-            const data = await response.json();
-            if (!response.ok || data.status !== 'success') throw new Error('preview');
-            if (current !== requestNumber) return;
-            if (!select.options.length) {
-                (data.plans || []).forEach(plan => select.add(new Option(plan.name, String(plan.id))));
-            }
-            if (!select.options.length) return;
-            panel.hidden = false;
-            select.value = String(data.curriculum_id);
-            body.innerHTML = (data.courses || []).map(course => `<tr>
-                <td>${escapeHtml(course.code)}</td>
-                <td>${escapeHtml(course.name)} ${course.choice_group ? '<small>· ' + escapeHtml(course.choice_group) + '</small>' : ''}</td>
-                <td>${escapeHtml(course.credits)}</td>
-                <td>${escapeHtml((course.semesters || []).map(n => 'ม.' + (4 + Math.floor((Number(n) - 1) / 2)) + '/' + ((Number(n) - 1) % 2 + 1)).join(', '))}</td>
-            </tr>`).join('');
-            summary.textContent = `รายวิชา ${(data.courses || []).length} รายการ · ใช้สำหรับดูตัวอย่าง กรุณาติดต่อเจ้าหน้าที่เพื่อกำหนดแผนเรียน`;
-        } catch (error) {
-            summary.textContent = 'โหลดหลักสูตรตัวอย่างไม่สำเร็จ กรุณาลองอีกครั้ง';
-            panel.hidden = false;
-        }
-    }
-    select.addEventListener('change', () => loadPlan(select.value));
-    await loadPlan();
-}
-
 async function loadDashboardData() {
     const response = await fetch('student_dashboard_api.php', {
         credentials: 'same-origin'
@@ -617,7 +578,6 @@ async function loadDashboardData() {
     }
 
     const registeredCourses = Array.isArray(result.courses) ? result.courses : [];
-    if (!registeredCourses.length) showCurriculumPreview();
     const registeredIds = new Set(registeredCourses.map((course) => String(course.subject_id)));
     const catalogCourses = Array.isArray(result.catalog_courses) ? result.catalog_courses : [];
     const unassignedCourses = catalogCourses
@@ -649,6 +609,25 @@ async function loadDashboardData() {
     setupSemesterFilter(result.semesters);
     updateProfile(dashboardState.student);
     updateStats(result.stats || {}, dashboardState.courses);
+    const notice = document.getElementById('noCurriculumNotice');
+    if (notice) notice.hidden = result.elective_credits != null;
+    const credit = result.elective_credits;
+    const creditLabel = document.getElementById('electiveCreditLabel');
+    const creditProgress = document.getElementById('electiveCreditProgress');
+    const creditHelp = document.getElementById('electiveCreditHelp');
+    if (creditLabel && creditProgress && creditHelp) {
+        if (credit) {
+            const selected = Math.max(0, Number(credit.selected) || 0);
+            const required = Math.max(0, Number(credit.required) || 0);
+            creditLabel.textContent = `${fmtDashboardNumber(selected)} / ${fmtDashboardNumber(required)} หน่วยกิต`;
+            creditProgress.max = Math.max(1, required);
+            creditProgress.value = Math.min(selected, required);
+            creditHelp.textContent = `เหลือ ${fmtDashboardNumber(Math.max(0, required - selected))} หน่วยกิต · นับจากวิชาเลือกที่ลงทะเบียน`;
+        } else {
+            creditLabel.textContent = 'ยังไม่มีหลักสูตร';
+            creditHelp.textContent = 'กรุณาติดต่อเจ้าหน้าที่เพื่อยืนยันหลักสูตร';
+        }
+    }
     renderLessons(visibleSemesterCourses(dashboardState.registeredCourses));
     renderReports(dashboardState.courses, dashboardState.stats);
     renderResumeLearning(dashboardState.registeredCourses);

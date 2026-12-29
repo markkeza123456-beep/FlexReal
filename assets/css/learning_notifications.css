@@ -53,3 +53,31 @@ dialog.link-outcome-dialog::backdrop { background: rgba(15, 23, 42, .45); }
 .student-notification-actions:empty { display: none; }
 .student-notification-actions button:first-child { background: #315b91; color: white; }
 .student-notification-actions button:last-child { background: #e2e8f0; color: #253b58; }
+
+.notification-dropdown { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; z-index: 1050; }
+.notification-toggle {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; padding: 0; border: 1px solid #d3dfed;
+  border-radius: 12px; background: #fff; color: #315b91; cursor: pointer;
+}
+.notification-toggle:hover, .notification-toggle[aria-expanded="true"] { background: #edf4fc; }
+.notification-toggle .notification-badge { position: absolute; top: -5px; right: -5px; margin: 0; }
+.notification-popover[hidden], .notification-inline-detail[hidden] { display: none !important; }
+.notification-popover {
+  position: absolute; top: calc(100% + 9px); right: 0; width: min(340px, calc(100vw - 32px));
+  max-height: min(440px, 70vh); overflow: auto; padding: 14px; background: #fff;
+  color: #23324d; border: 1px solid #d3dfed; border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(35,50,77,.16);
+}
+.notification-popover header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+.notification-popover .notification-read-all { margin: 0; padding: 5px 8px; font-size: .8rem; }
+.notification-popover .notification-subject { font-size: .9rem; padding: 11px 5px; }
+.notification-popover .notification-empty { padding: 14px 4px; color: #64748b; }
+.notification-inline-detail { position: relative; margin-top: 10px; padding: 12px; border: 1px solid #d3dfed; border-radius: 12px; background: #f4f8fd; }
+.notification-inline-detail h2 { font-size: 1rem; margin: 0 28px 6px 0; }
+.notification-inline-detail p { font-size: .9rem; line-height: 1.5; margin: 0 0 8px; }
+.notification-inline-detail .notification-dialog-close { position: absolute; top: 4px; right: 4px; border: 0; background: transparent; color: #475569; font-size: 22px; cursor: pointer; }
+.notification-inline-detail .student-notification-actions button { border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.elective-credit-card { margin-bottom: 16px; }
+.elective-credit-card progress { width: 100%; height: 10px; margin-top: 10px; accent-color: #3869a5; }
+.elective-credit-card p { margin: 5px 0 0; font-size: .85rem; color: #64748b; }

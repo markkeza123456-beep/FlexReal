@@ -96,7 +96,7 @@ $hubLessons = [];
 $hubInstructors = [];
 $hubLoadError = false;
 $hubPlans = []; $hubPreview = []; $hubPlanId = ''; $hubPlanPage = 1; $hubPreviewTotal = 0;
-$hubElectiveProgress = null;
+
 try {
     require_once __DIR__ . '/config/db.php';
     require_once __DIR__ . '/student_semester_lib.php';
@@ -111,31 +111,7 @@ try {
     }
     unset($hubCourseRow);
     if ($hubRole === 'student') {
-        $hubCourses = array_values(array_filter($hubCourses, static fn($course) => !empty($course['in_curriculum']) || ($course['subject_type'] ?? '') === 'elective'));
-        $electiveProgressStmt = $conn->prepare(
-            "WITH active_plan AS (
-                SELECT sc.curriculum_id, cur.elective_credit_requirement
-                FROM public.student_curricula sc JOIN public.curricula cur USING (curriculum_id)
-                WHERE sc.student_id = :active_student_id AND sc.status = 'active'
-                ORDER BY sc.enrolled_at DESC LIMIT 1
-             )
-             SELECT active_plan.elective_credit_requirement,
-                    COALESCE(SUM(c.credits) FILTER (
-                        WHERE LOWER(COALESCE(enrolled.status, '')) IN ('active', 'passed', 'completed', 'tr')
-                          AND (cc.requirement_type = 'elective' OR (cc.course_id IS NULL AND LOWER(TRIM(COALESCE(c.subject_type, ''))) IN ('elective', 'optional', 'เลือก', 'วิชาเลือก')))
-                    ), 0) AS selected_credits
-             FROM active_plan
-             LEFT JOIN public.student_courses enrolled ON enrolled.student_id = :enrolled_student_id
-             LEFT JOIN public.courses c ON c.course_id = enrolled.course_id
-             LEFT JOIN public.curriculum_courses cc ON cc.curriculum_id = active_plan.curriculum_id AND cc.course_id = enrolled.course_id
-             GROUP BY active_plan.elective_credit_requirement"
-        );
-        $electiveProgressStmt->execute([':active_student_id' => $hubUserId, ':enrolled_student_id' => $hubUserId]);
-        $electiveProgressRow = $electiveProgressStmt->fetch(PDO::FETCH_ASSOC);
-        if ($electiveProgressRow) $hubElectiveProgress = [
-            'selected' => (float) ($electiveProgressRow['selected_credits'] ?? 0),
-            'required' => (float) ($electiveProgressRow['elective_credit_requirement'] ?? 21),
-        ];
+        $hubCourses = array_values(array_filter($hubCourses, static fn($course) => !empty($course['in_curriculum'])));
     } elseif ($hubRole === '') {
         $openIds = $conn->query("SELECT DISTINCT cc.course_id FROM public.curriculum_courses cc JOIN public.curricula c USING(curriculum_id) WHERE c.accepting_students AND c.status='active' AND NOT c.is_template")->fetchAll(PDO::FETCH_COLUMN);
         $openIds = array_fill_keys(array_map('strval',$openIds),true);
@@ -211,8 +187,7 @@ if ($hubRole === 'student' && !$hubLoadError) {
     $visibleCourseIds = array_fill_keys(array_map(static fn($course) => (string) $course['course_id'], $hubVisibleCourses), true);
     $hubUnenrolledCourses = array_values(array_filter($hubCourses, static function ($course) use ($visibleCourseIds): bool {
         if (!empty($course['is_enrolled'])) return false;
-        $isElectiveOption = ($course['subject_type'] ?? '') === 'elective';
-        return $isElectiveOption || isset($visibleCourseIds[(string) $course['course_id']]);
+        return isset($visibleCourseIds[(string) $course['course_id']]);
     }));
 } else {
     $hubUnenrolledCourses = array_values(array_filter($hubVisibleCourses, static fn($course) => empty($course['is_enrolled'])));
@@ -250,6 +225,7 @@ $hubClientCourse = $hubCourse ? [
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
+  <link rel="stylesheet" href="assets/css/learning_notifications.css?v=8">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-mobile-search-fix">
 </head>
 <body class="landing-page">
@@ -288,6 +264,7 @@ $hubClientCourse = $hubCourse ? [
             </div>
         </div>
 
+        <?php if (in_array($hubRole, ['student','parent'], true)): $notificationRole = $hubRole; include __DIR__ . '/components/notification_dropdown.php'; endif; ?>
         <a href="login.php" id="loginBtn" class="btn-orange">Login</a>
 <div id="userProfile" class="user-profile-wrap">
             <button type="button" id="userProfileBtn" class="user-profile">
@@ -312,7 +289,7 @@ $hubClientCourse = $hubCourse ? [
         <div id="public-course-section"<?= $hubRole === 'student' ? ' style="display:none"' : '' ?>>
             <h2 class="section-title">รายวิชาทั้งหมด</h2>
             <div class="grid" id="course-grid">
-                <?php if (!$hubCourses): ?><p class="course-loading"><?= $hubLoadError ? 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้' : 'ยังไม่มีรายวิชาในระบบ' ?></p><?php else: ?><?php foreach ($hubCourses as $course) echo hubCard($course); ?><?php endif; ?>
+                <?php if (!$hubCourses): ?><p class="course-loading"><?= $hubLoadError ? 'ไม่สามารถโหลดรายวิชาได้' : ($hubRole === 'student' ? 'ยังไม่มีรายวิชาในหลักสูตรของคุณ กรุณาติดต่อเจ้าหน้าที่เพื่อยืนยันหลักสูตร' : 'ยังไม่มีรายวิชาในระบบ') ?></p><?php else: ?><?php foreach ($hubCourses as $course) echo hubCard($course); ?><?php endif; ?>
             </div>
         </div>
 
@@ -329,13 +306,7 @@ $hubClientCourse = $hubCourse ? [
         </form>
         <?php endif; ?>
         <div id="student-course-sections" style="display:<?= $hubRole === 'student' ? 'block' : 'none' ?>">
-            <?php if ($hubElectiveProgress !== null): $electiveTarget = max(0.0, (float) $hubElectiveProgress['required']); $electiveSelected = max(0.0, (float) $hubElectiveProgress['selected']); $electiveRemaining = max(0.0, $electiveTarget - $electiveSelected); ?>
-            <div style="margin:0 0 20px;padding:16px 20px;background:#fff;border:1px solid #d7e2f0;border-radius:14px;box-shadow:0 6px 18px rgba(34,56,80,.06)">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><strong>หน่วยกิตวิชาเลือก</strong><span><?= hubEscape(rtrim(rtrim(number_format($electiveSelected, 2), '0'), '.')) ?> / <?= hubEscape(rtrim(rtrim(number_format($electiveTarget, 2), '0'), '.')) ?> หน่วยกิต · เหลือ <?= hubEscape(rtrim(rtrim(number_format($electiveRemaining, 2), '0'), '.')) ?></span></div>
-              <progress value="<?= min($electiveSelected, $electiveTarget) ?>" max="<?= max(1, $electiveTarget) ?>" style="display:block;width:100%;height:9px;margin-top:10px;accent-color:#3869a5"></progress>
-              <small style="color:#64748b">เลือกวิชาที่หน่วยกิตไม่เกินยอดคงเหลือ ระบบจะปิดการลงทะเบียนเมื่อครบเกณฑ์</small>
-            </div>
-            <?php endif; ?>
+
             <div class="course-section-block">
                 <div class="section-head-row">
                     <h2 class="section-title">วิชาที่เรียน</h2>
@@ -518,6 +489,7 @@ $hubClientCourse = $hubCourse ? [
 
 <script>window.FLEXREAL_INITIAL = <?= json_encode(['courses' => $hubClientCourses, 'course' => $hubClientCourse, 'lessons' => $hubLessons, 'instructors' => $hubInstructors], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;</script>
 <script src="assets/js/web.js?v=20261228-semester-flow-v1"></script>
+<script src="assets/js/learning_notifications.js?v=8"></script>
 
 </body>
 </html>
