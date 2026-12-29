@@ -16,7 +16,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/vendor/tabler-icons/tabler-icons.min.css?v=2.47.0-local" />
-  <link rel="stylesheet" href="assets/css/parent_dashboard.css?v=20261225-course-modal-v1" />
+  <link rel="stylesheet" href="assets/css/parent_dashboard.css?v=20261229-child-link-v3" />
   <style>
 
     .settings-wrapper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; align-items: start; max-width: 620px; width: 100%; margin-inline: auto; }
@@ -110,9 +110,10 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
 
     .parent-profile { transition: background .2s; padding: 8px; margin: -8px; border-radius: 10px; }
   </style>
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-child-link-v3" />
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-mobile-logout-bottom">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
+<link rel="stylesheet" href="assets/css/learning_notifications.css?v=5">
 </head>
 <body>
 
@@ -127,6 +128,9 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
       <div class="menu-item active" onclick="showPage('overview', this)">
         <i class="ti ti-layout-dashboard"></i> ภาพรวม
       </div>
+      <button type="button" class="menu-item" id="btn-notifications" onclick="showPage('notifications', this)">
+        <span class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20a2 2 0 0 0 4 0"/></svg></span> แจ้งเตือน <span class="notification-badge" id="notificationBadge" hidden></span>
+      </button>
     </nav>
 
     <a href="logout.php" class="btn-logout" onclick="return confirm('ต้องการออกจากระบบหรือไม่?')">
@@ -194,6 +198,13 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
     </div>
 
 
+    <div id="page-notifications" class="page">
+      <div class="page-header"><h1>แจ้งเตือน</h1><p>ติดตามข้อมูลการเรียนของบุตรหลาน</p></div>
+      <div class="notification-panel">
+        <button type="button" class="notification-read-all" id="notificationReadAll">ทำเครื่องหมายว่าอ่านทั้งหมด</button>
+        <div id="notificationList" aria-live="polite"></div>
+      </div>
+    </div>
     <div id="page-settings" class="page">
       <div class="page-header profile-settings-header">
         <h1>ตั้งค่าโปรไฟล์</h1>
@@ -247,7 +258,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
 
         <div class="card settings-card parent-add-child" aria-labelledby="addChildTitle">
           <div class="card-title" id="addChildTitle"><i class="ti ti-user-plus"></i> เพิ่มบุตรหลาน</div>
-          <p>กรอกรหัสบัตรประชาชนและ PIN 6 หลักของนักเรียนเพื่อเชื่อมโยงบัญชี</p>
+          <p>กรอกรหัสบัตรประชาชนและ PIN 6 หลักเพื่อตรวจสอบชื่อ จากนั้นรอนักเรียนยืนยันคำขอ</p>
           <input type="hidden" id="parentAddChildCsrf" value="<?= htmlspecialchars($parentCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
           <div class="settings-row">
             <div class="settings-field"><label class="settings-label" for="parentAddChildId">รหัสบัตรประชาชนนักเรียน</label><input class="settings-input" id="parentAddChildId" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="เลข 13 หลัก"></div>
@@ -256,7 +267,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
             </div></div>
           </div>
           <div id="parentAddChildFeedback" role="status" aria-live="polite"></div>
-          <button class="btn-save-profile" id="parentAddChildBtn" type="button"><i class="ti ti-user-plus"></i> เพิ่มนักเรียน</button>
+          <button class="btn-save-profile" id="parentAddChildBtn" type="button"><i class="ti ti-user-plus"></i> ตรวจสอบชื่อนักเรียน</button>
         </div>
 
         <div class="card settings-card password-settings-card">
@@ -318,7 +329,17 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
 </div>
 
 
-  <script src="assets/js/parent_dashboard.js?v=20261228-clean-layout-v1"></script>
+  <dialog id="childConfirmDialog" class="child-confirm-dialog" aria-labelledby="childConfirmTitle">
+  <h2 id="childConfirmTitle">ยืนยันชื่อบุตรหลาน</h2>
+  <p>ต้องการส่งคำขอเพิ่มนักเรียนคนนี้เป็นบุตรหลานใช่หรือไม่</p>
+  <strong id="childConfirmName"></strong>
+  <div class="child-confirm-actions">
+    <button type="button" id="childConfirmCancel">ยกเลิก</button>
+    <button type="button" id="childConfirmSubmit">ใช่ ส่งคำขอ</button>
+  </div>
+</dialog>
+<script src="assets/js/parent_dashboard.js?v=20261229-child-link-v3"></script>
+<script src="assets/js/learning_notifications.js?v=7"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ let dashboardState = {
 let graduationCsrfToken = '';
 
 const navBtns = {
+    notifications: document.getElementById('btn-notifications'),
     dashboard: document.getElementById('btn-dashboard'),
     lessons: document.getElementById('btn-lessons'),
     reports: document.getElementById('btn-reports'),
@@ -14,6 +15,7 @@ const navBtns = {
 };
 
 const pages = {
+    notifications: document.getElementById('notifications-page'),
     dashboard: document.getElementById('dashboard-page'),
     lessons: document.getElementById('lesson-page'),
     reports: document.getElementById('reports-page'),

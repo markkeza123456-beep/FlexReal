@@ -425,7 +425,7 @@ async function _cropConfirm() {
 }
 
 
-const PAGE_IDS = ['overview', 'settings'];
+const PAGE_IDS = ['overview', 'settings', 'notifications'];
 
 function showPage(name, menuEl) {
   PAGE_IDS.forEach(id => {
@@ -868,17 +868,49 @@ document.addEventListener('DOMContentLoaded', () => {
     button.disabled = true;
     try {
       const body = new FormData();
+      const csrf = document.getElementById('parentAddChildCsrf')?.value || '';
+      body.append('action', 'preview');
       body.append('student_id', studentId);
       body.append('student_pin', pin);
-      body.append('csrf_token', document.getElementById('parentAddChildCsrf')?.value || '');
-      const response = await fetch('parent_add_child.php', { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      body.append('csrf_token', csrf);
+      const response = await fetch('parent_add_child.php', { method: 'POST', body, credentials: 'same-origin' });
       const result = await response.json();
-      feedback.textContent = result.message || 'เพิ่มนักเรียนไม่สำเร็จ';
-      feedback.classList.toggle('is-error', !result.success);
-      if (result.success) {
+      if (!result.success) {
+        feedback.textContent = result.message || 'ค้นหานักเรียนไม่สำเร็จ';
+        feedback.classList.add('is-error');
+        return;
+      }
+      const dialog = document.getElementById('childConfirmDialog');
+      document.getElementById('childConfirmName').textContent = result.student_name;
+      const confirmed = await new Promise(resolve => {
+        const cancel = document.getElementById('childConfirmCancel');
+        const submit = document.getElementById('childConfirmSubmit');
+        const finish = value => {
+          cancel.onclick = null;
+          submit.onclick = null;
+          dialog.removeEventListener('close', onClose);
+          dialog.close();
+          resolve(value);
+        };
+        const onClose = () => finish(false);
+        cancel.onclick = () => finish(false);
+        submit.onclick = () => finish(true);
+        dialog.addEventListener('close', onClose, { once: true });
+        dialog.showModal();
+      });
+      if (!confirmed) return;
+      const confirmBody = new FormData();
+      confirmBody.append('action', 'confirm');
+      confirmBody.append('csrf_token', csrf);
+      confirmBody.append('nonce', result.nonce);
+      const sent = await fetch('parent_add_child.php', { method: 'POST', body: confirmBody, credentials: 'same-origin' });
+      const outcome = await sent.json();
+      feedback.textContent = outcome.message || 'ส่งคำขอไม่สำเร็จ';
+      feedback.classList.toggle('is-error', !outcome.success);
+      if (outcome.success) {
         addChildId.value = '';
-        addChildPinDigits.forEach((input) => { input.value = ''; });
-        await loadDashboardData();
+        addChildPinDigits.forEach(input => { input.value = ''; });
+        window.dispatchEvent(new Event('child-link-updated'));
       }
     } catch (error) {
       feedback.textContent = 'เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่';

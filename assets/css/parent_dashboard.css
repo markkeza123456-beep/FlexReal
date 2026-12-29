@@ -385,3 +385,24 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--bran
 .quiz-lesson-picker button { border:1px solid #ccd8e8; background:white; color:#334e70; border-radius:8px; padding:7px 11px; cursor:pointer; }
 .quiz-lesson-picker button[aria-pressed="true"] { background:#315b91; color:white; }
 .quiz-detail-lesson[hidden] { display:none; }
+
+/* Keep the notification control consistent with the sidebar menu. */
+.sidebar .menu button.menu-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  appearance: none;
+}
+.sidebar .menu button.menu-item:hover { background: var(--accent-dim); }
+.sidebar .menu button.menu-item.active { background: var(--accent-dim); }
+.sidebar .menu .menu-item .icon { width: 22px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.child-confirm-dialog { max-width: min(420px, 90vw); border: 1px solid #cbd5e1; border-radius: 16px; padding: 24px; color: #253b58; background: white; }
+.child-confirm-dialog::backdrop { background: rgba(15, 23, 42, .45); }
+.child-confirm-dialog h2 { font-size: 1.3rem; margin-bottom: 10px; }
+.child-confirm-dialog strong { display: block; margin: 12px 0; font-size: 1.15rem; }
+.child-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.child-confirm-actions button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #94a3b8; cursor: pointer; }
+#childConfirmSubmit { background: #315b91; color: white; border-color: #315b91; }

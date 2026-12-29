@@ -1,0 +1,55 @@
+.notification-badge[hidden], .notification-read-all[hidden] { display: none !important; }
+.notification-badge { margin-left: auto; border-radius: 20px; background: #c2410c; color: white; font-size: 11px; padding: 2px 7px; line-height: 1.4; }
+.notification-panel { background: var(--surface, var(--bg-card, #fff)); color: var(--text-primary, #253047); border: 1px solid #94a3b84d; border-radius: 16px; padding: 20px; }
+.notification-read-all { display: block; margin: 0 0 16px auto; padding: 8px 12px; border: 1px solid #94a3b8; background: transparent; color: inherit; border-radius: 8px; cursor: pointer; font: inherit; }
+.notification-read-all:disabled { opacity: .55; cursor: default; }
+.notification-entry { display: flex; align-items: flex-start; gap: 12px; padding: 14px 10px; border-bottom: 1px solid #94a3b84d; }
+.notification-entry:last-child { border-bottom: 0; }
+.notification-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: #ea580c; margin-top: 8px; }
+.notification-entry.is-read .notification-dot { background: #94a3b8; }
+.notification-entry h3 { font-size: 1rem; margin: 0 0 4px; }
+.notification-entry p, .notification-empty { margin: 0; font-size: .9rem; line-height: 1.6; }
+.notification-entry button { margin-left: auto; flex-shrink: 0; background: transparent; color: inherit; border: 0; text-decoration: underline; cursor: pointer; font: inherit; }
+.link-request-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.link-request-actions button { border: 1px solid #94a3b8; border-radius: 8px; padding: 7px 12px; text-decoration: none; margin: 0; }
+.link-request-actions button:first-child { background: #315b91; border-color: #315b91; color: white; }
+dialog.child-confirm-dialog,
+dialog.link-outcome-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  box-sizing: border-box;
+  font-family: 'Kanit', sans-serif;
+}
+dialog.link-outcome-dialog {
+  padding: 24px;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  background: white;
+  color: #253b58;
+  box-shadow: 0 16px 48px rgba(15, 23, 42, .2);
+}
+dialog.link-outcome-dialog::backdrop { background: rgba(15, 23, 42, .45); }
+.link-outcome-dialog h2 { font-size: 1.25rem; margin: 0 0 10px; }
+.link-outcome-dialog p { margin: 0 0 18px; line-height: 1.6; }
+.link-outcome-dialog button { display: block; margin-left: auto; padding: 8px 18px; border: 0; border-radius: 8px; background: #315b91; color: white; font: inherit; cursor: pointer; }
+.notification-subject { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 10px; border: 0; border-bottom: 1px solid #94a3b84d; background: transparent; color: inherit; text-align: left; font: 600 1rem 'Kanit', sans-serif; cursor: pointer; }
+.notification-subject:hover, .notification-subject:focus-visible { background: rgba(49, 91, 145, .08); }
+.notification-subject .notification-dot { margin-top: 0; }
+.notification-subject.is-read { font-weight: 400; }
+.notification-subject.is-read .notification-dot { background: #94a3b8; }
+.student-notification-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.student-notification-actions button { margin: 0; }
+.student-notification-actions button:last-child { background: #e2e8f0; color: #253b58; }
+.student-notification-actions p { flex-basis: 100%; }
+.link-outcome-dialog.student-notification-dialog { padding: 24px 48px 24px 24px; }
+.link-outcome-dialog .notification-dialog-close { position: absolute; top: 10px; right: 10px; margin: 0; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #475569; font: 24px/1 sans-serif; }
+.link-outcome-dialog .notification-dialog-close:hover { background: #e2e8f0; }
+.student-notification-actions:empty { display: none; }
+.student-notification-actions button:first-child { background: #315b91; color: white; }
+.student-notification-actions button:last-child { background: #e2e8f0; color: #253b58; }

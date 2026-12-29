@@ -127,8 +127,9 @@ function createRegisteredUser(PDO $conn, array $data, array $documents = []): vo
             $conn->prepare('INSERT INTO public.parents (user_id, full_name, email, phone) VALUES (:id, :name, :email, :phone)')
                 ->execute([':id' => $data['user_id'], ':name' => $data['full_name'], ':email' => $data['email'], ':phone' => $data['phone'] ?: null]);
             if ($data['link_student_id'] !== '') {
-                $conn->prepare('UPDATE public.students SET parent_user_id = :parent, updated_at = now() WHERE user_id = :student')
-                    ->execute([':parent' => $data['user_id'], ':student' => $data['link_student_id']]);
+                require_once __DIR__ . '/child_link_lib.php';
+                ensureChildLinkRequests($conn);
+                createChildLinkRequest($conn, (string) $data['user_id'], (string) $data['link_student_id']);
             }
         }
 
