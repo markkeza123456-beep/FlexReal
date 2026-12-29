@@ -430,6 +430,7 @@ body {
 }
 .toggle-pw:hover { color: var(--text-primary); }
 .toggle-pw svg { width: 18px; height: 18px; }
+.toggle-pw.is-visible .eye-slash { display: none; }
 
 /* Keep the designed form eye toggle as the only password reveal control. */
 input[type="password"]::-ms-reveal,

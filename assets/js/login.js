@@ -114,6 +114,10 @@
       event.preventDefault();
       const isPassword = pwInput.type === 'password';
       pwInput.type = isPassword ? 'text' : 'password';
+      togglePwBtn.classList.toggle('is-visible', isPassword);
+      const label = isPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
+      togglePwBtn.setAttribute('aria-label', label);
+      togglePwBtn.title = label;
     });
   }
 

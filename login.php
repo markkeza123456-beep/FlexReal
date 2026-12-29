@@ -12,7 +12,7 @@ header('Pragma: no-cache');
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/login.css?v=20261028-single-password-eye" />
+  <link rel="stylesheet" href="assets/css/login.css?v=20261229-password-eye" />
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
   <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
 </head>
@@ -69,9 +69,10 @@ header('Pragma: no-cache');
               </svg>
             </span>
             <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" />
-            <button type="button" class="toggle-pw" id="togglePw">
-              <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <button type="button" class="toggle-pw" id="togglePw" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน">
+              <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                <path class="eye-slash" d="m3 3 18 18"/>
               </svg>
             </button>
             <span class="focus-bar"></span>
@@ -93,7 +94,7 @@ header('Pragma: no-cache');
     </div>
   </main>
   <div class="toast" id="toast"></div>
-  <script src="assets/js/login.js?v=20261219-email"></script>
+  <script src="assets/js/login.js?v=20261229-password-eye"></script>
 <script src="assets/js/responsive.js?v=20261022-menu-auto-close" defer></script>
 </body>
 </html>
