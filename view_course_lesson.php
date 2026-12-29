@@ -145,7 +145,7 @@ header('Content-Type: text/html; charset=utf-8');
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></title>
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
   <style>
     :root { --pdf-toolbar-height: 58px; --pdf-safe-top: env(safe-area-inset-top, 0px); --pdf-safe-bottom: env(safe-area-inset-bottom, 0px); }
     * { box-sizing:border-box; }

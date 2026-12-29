@@ -110,7 +110,7 @@ if (empty($_SESSION['user_id']) || $profileRole !== 'parent') { header('Location
 
     .parent-profile { transition: background .2s; padding: 8px; margin: -8px; border-radius: 10px; }
   </style>
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-child-link-v3" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1" />
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-mobile-logout-bottom">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
 <link rel="stylesheet" href="assets/css/learning_notifications.css?v=5">

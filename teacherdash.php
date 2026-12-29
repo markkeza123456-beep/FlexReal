@@ -387,7 +387,7 @@ $stats = [
         .choice-label { font-weight: 600; color: var(--text-dim); font-size: 14px; width: 16px; text-align: center; }
         @media (max-width: 760px) { .course-content-editor { grid-template-columns: 1fr !important; } }
     </style>
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-mobile-logout-bottom">
     <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout">
     <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-course-filter-v2">

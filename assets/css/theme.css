@@ -615,3 +615,6 @@ tbody tr:hover { background-color: rgba(var(--primary-end-rgb), .045); }
 
 body::before { opacity: .45; }
 body::after { opacity: .12; }
+
+/* Compact on-screen layout shared across the application. */
+@media screen { html { zoom: 0.75; } }

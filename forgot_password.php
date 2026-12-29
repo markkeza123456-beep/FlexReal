@@ -12,7 +12,7 @@
     .toggle-pw.is-visible .eye-slash { opacity: 1; }
   </style>
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1" />
 </head>
 <body>
   <div class="bg-grid"></div>

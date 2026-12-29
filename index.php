@@ -224,7 +224,7 @@ $hubClientCourse = $hubCourse ? [
     <link rel="stylesheet" href="assets/css/web.css?v=20261226-hub-plan-picker">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
   <link rel="stylesheet" href="assets/css/learning_notifications.css?v=8">
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-mobile-search-fix">
 </head>

@@ -55,7 +55,7 @@ if ($displayName !== '') {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/staffdash.css?v=20261229-course-covers-v1" />
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1" />
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-centered-mobile-logout">
   <link rel="stylesheet" href="assets/css/profile-layout.css?v=20261021-centered-profile-layout" />
   <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261028-shared-timeline-v2" />

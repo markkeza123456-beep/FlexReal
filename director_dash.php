@@ -92,7 +92,7 @@ LIMIT 5")->fetchAll(PDO::FETCH_ASSOC) ?: [];
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
   <link rel="stylesheet" href="assets/css/director_dash.css?v=20261028-director-search">
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
   <link rel="stylesheet" href="assets/css/learning-progress-report.css?v=20261225-course-filter-v2">

@@ -38,7 +38,7 @@ try {
   <link rel="stylesheet" href="assets/css/regisstu.css?v=20261226-registration-documents" />
   <link rel="stylesheet" href="assets/css/login.css?v=20261021-brighter-success-green" />
     <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1" />
 </head>
 <body class="register-page">
   <div class="bg-grid"></div>

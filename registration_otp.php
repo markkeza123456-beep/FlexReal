@@ -22,7 +22,7 @@ $maskedEmail = htmlspecialchars($maskedEmail, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ยืนยันอีเมล - Flexible Learning Hub</title>
   <link rel="stylesheet" href="assets/css/login.css?v=20261021-brighter-success-green">
-  <link rel="stylesheet" href="assets/css/theme.css?v=20261228-clean-layout-v1">
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261229-scale75-v1">
   <link rel="stylesheet" href="assets/css/responsive.css?v=20261022-sidebar-menu-fix">
   <style>
     .otp-code { width:100%; letter-spacing:.35em; text-align:center; font-size:1.35rem; }
